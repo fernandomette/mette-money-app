@@ -1,39 +1,24 @@
 /**
- * DADOS FICTÍCIOS — fixtures da Etapa 01 (card #19). Importe daqui: `import { contasFicticias } from '@/fixtures'`.
+ * DADOS FICTÍCIOS da Etapa 01 (interface base). Importe daqui: `import { accounts } from '@/fixtures'`.
  *
- * - Nada aqui representa pessoas, bancos, contas ou valores reais; os valores vêm das maquetes da spec.
- * - Todo id começa com `ficticio-` e todo e-mail termina em `@exemplo.com` (`fixtures.test.ts` confere).
- * - Valores em `Money` (centavos em `bigint`) de `@/domain/money`; totais são sempre somados, nunca
- *   escritos à mão.
- * - Só telas de maquete e adaptadores fictícios usam este módulo. O ESLint impede `src/domain` e
- *   `src/services` de importá-lo, e ele sai dos fluxos protegidos na Etapa 02.
+ * Regras:
+ * - nada aqui é dado real (bancos "A/B/C", "X/Y", titulares "A");
+ * - ids começam com `ficticio-`;
+ * - dinheiro sempre em centavos (`Money`, bigint), nunca número com vírgula;
+ * - e-mails, se houver, só em `exemplo.com`; nenhum número de cartão, conta ou documento;
+ * - só telas leem daqui; o ESLint barra `src/domain` e `src/services`.
+ * `fixtures.test.ts` confere estas regras. As fixtures saem dos fluxos protegidos na Etapa 02.
  */
-import { sum, type Money } from '@/domain/money';
-
-import { contasFicticias } from './contas';
-import { cartoesFicticios } from './cartoes';
-import type { IdFicticio } from './tipos';
-
-export * from './ambientes';
-export * from './cartoes';
-export * from './categorias';
-export * from './contas';
-export type * from './tipos';
-
-/** Soma dos saldos iniciais das contas do ambiente que entram no disponível. */
-export function saldoDisponivelFicticio(ambienteId: IdFicticio): Money {
-  return sum(
-    contasFicticias
-      .filter((conta) => conta.ambienteId === ambienteId && conta.incluirNoDisponivel)
-      .map((conta) => conta.saldoInicial),
-    'BRL',
-  );
-}
-
-/** Total pendente de uma fatura: a soma do pendente de cada cartão do grupo. */
-export function totalDaFaturaFicticia(grupoId: IdFicticio): Money {
-  return sum(
-    cartoesFicticios.filter((cartao) => cartao.grupoId === grupoId).map((cartao) => cartao.pendenteNoCiclo),
-    'BRL',
-  );
-}
+export { accounts, type FixtureAccount } from './accounts';
+export { activeWorkspace, findWorkspace, type FixtureWorkspace } from './active-workspace';
+export { billingGroups, invoiceTotal, type FixtureBillingGroup, type FixtureCard } from './cards';
+export {
+  categories,
+  expenseGroups,
+  previousPending,
+  revenues,
+  type FixtureBudget,
+  type FixtureExpense,
+  type FixtureExpenseGroup,
+  type FixtureStatus,
+} from './monthly';

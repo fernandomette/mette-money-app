@@ -1,7 +1,6 @@
-### Etapa 01 — Fixtures fictícias (15/12/2026)
+### Etapa 01 — Fixtures fictícias conferidas por teste (22/12/2026)
 
-- `src/fixtures/`: dados de exemplo das maquetes da spec (seção 10), importados de `@/fixtures`. Ambientes "Financeiro familiar" e "Outro ambiente" (sem dados), Usuário A e B (`@exemplo.com`), contas Banco A/B/C (R$ 300,00 cada) e uma conta de investimentos oculta, grupos de fatura Revolut · Titular A (4 cartões, R$ 2.200,00) e C6 · Titular A (R$ 530,00), e as categorias Apartamento, Comida e Limpeza, Empresarial / MEI, Combustível, Farmácia e Outros.
-- Marcação de fictício: cabeçalho "DADOS FICTÍCIOS" em cada arquivo, ids com prefixo `ficticio-` e valores em `Money` (centavos em `bigint`). Totais são somados por `saldoDisponivelFicticio` e `totalDaFaturaFicticia`, nunca escritos à mão.
-- `src/fixtures/fixtures.test.ts`: confere prefixo dos ids, e-mails só em `exemplo.com`, nenhuma sequência longa de dígitos (número de cartão ou documento colado por engano), referências válidas, moeda BRL e totais iguais aos das maquetes.
-- ESLint: `src/domain` e `src/services` não podem importar `@/fixtures`.
-- A remoção do template do Expo (o restante do card #19) vem em um segundo PR, depois dos cards #14 e #16.
+- `src/fixtures/` fica com um só conjunto de contas, cartões, categorias e ambientes: o que as telas dos cards #15 e #16 já usam. As telas de acesso (#14) e os adaptadores em memória (#18) mantêm os próprios dados fictícios.
+- `src/fixtures/fixtures.test.ts` passa a varrer tudo o que as fixtures exportam: e-mail só em `exemplo.com` e nenhum número longo (cartão, conta ou documento colado por engano). Confere também as categorias do formulário e a moeda de despesas, orçamentos e pendências.
+- ESLint: `src/services` não pode importar `@/fixtures` (`src/domain` já não podia, card #18).
+- A remoção do template do Expo (o restante do card #19) vem em um segundo PR.
