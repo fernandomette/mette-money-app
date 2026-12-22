@@ -45,7 +45,7 @@ export function createFixtureBackend({ data, session, simulate = {} }: FixtureBa
     const current = await session.getSession();
     if (!current) throw new AppError('unauthenticated');
     const user = data.users.find((u) => u.id === current.userId);
-    if (!user || user.status !== 'ativo') throw new AppError('forbidden');
+    if (!user || user.status !== 'ativo' || !user.deviceVerified) throw new AppError('forbidden');
     return user;
   }
 
