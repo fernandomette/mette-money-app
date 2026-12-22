@@ -2,12 +2,10 @@
  * Formato dos dados FICTÍCIOS que alimentam os adaptadores de fixtures (card #18).
  *
  * As tabelas imitam o banco (spec seção 7) em snake_case, para que as respostas passem pelo mesmo
- * Zod que vai validar a API real. O card #19 fornece o conjunto completo de dados neste formato.
+ * Zod que vai validar a API real.
  */
 import type { AccessStatus, WorkspaceRole } from '@/domain/workspace';
-import type { z } from 'zod';
-
-import type { workspaceRowSchema } from '@/schemas/workspace';
+import type { WorkspaceRow } from '@/schemas/workspace';
 
 export type FixtureUser = {
   readonly id: string;
@@ -20,7 +18,7 @@ export type FixtureUser = {
   readonly canCreateWorkspace: boolean;
 };
 
-export type FixtureWorkspaceRow = z.input<typeof workspaceRowSchema>;
+export type FixtureWorkspaceRow = WorkspaceRow;
 
 export type FixtureMembershipRow = {
   readonly user_id: string;

@@ -75,6 +75,18 @@ describe('adaptador de arquivos na web', () => {
     await expect(promise).resolves.toBeNull();
   });
 
+  it('navegador sem o evento cancel: nova escolha encerra a anterior', async () => {
+    vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
+    const adapter = createWebFileAdapter();
+    const abandoned = adapter.pickFile();
+    const second = adapter.pickFile();
+    await expect(abandoned).resolves.toBeNull();
+    expect(document.querySelectorAll('input')).toHaveLength(1);
+    choose(new File(['1'], 'segundo.csv'));
+    await expect(second).resolves.toMatchObject({ name: 'segundo.csv' });
+    expect(document.querySelector('input')).toBeNull();
+  });
+
   it('recusa arquivo maior que o limite', async () => {
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     const promise = createWebFileAdapter().pickFile({ maxBytes: 2 });

@@ -3,6 +3,12 @@
  * - download: cria um `Blob`, um link temporário com o atributo `download` e clica nele;
  * - upload: cria um `<input type="file">` escondido e espera a escolha (ou o cancelamento).
  *
+ * Limite conhecido: o evento `cancel` só existe em navegadores de 2023 em diante. Nos antigos, a
+ * página não fica sabendo do cancelamento e a Promise continua pendente. Por isso a tela NÃO deve
+ * se bloquear enquanto espera; ao chamar `pickFile` de novo, a espera anterior termina com `null` e
+ * o `<input>` antigo é removido. Não usamos o `focus` da janela como substituto: ele pode chegar
+ * antes do arquivo escolhido, que seria descartado como se fosse cancelamento.
+ *
  * O `document` só é lido na hora do uso: o build web pré-renderiza as telas no servidor (SSR),
  * onde não existe `document`, e o adaptador é criado já na raiz do app.
  */
@@ -12,6 +18,9 @@ import { sanitizeFileName } from './file-name';
 import type { FileAdapter, PickedFile } from './types';
 
 export function createWebFileAdapter(getDocument: () => Document = () => document): FileAdapter {
+  /** Encerra com `null` a escolha que ficou aberta, se houver. */
+  let cancelPending: (() => void) | null = null;
+
   return {
     supported: true,
 
@@ -37,18 +46,24 @@ export function createWebFileAdapter(getDocument: () => Document = () => documen
     pickFile({ accept, maxBytes } = {}) {
       return new Promise<PickedFile | null>((resolve, reject) => {
         const doc = getDocument();
+        cancelPending?.();
         const input = doc.createElement('input');
         input.type = 'file';
         if (accept?.length) input.accept = accept.join(',');
         input.style.display = 'none';
         input.setAttribute('data-testid', 'file-adapter-input');
 
-        const finish = () => input.remove();
-
-        input.addEventListener('cancel', () => {
+        const finish = () => {
+          input.remove();
+          if (cancelPending === cancel) cancelPending = null;
+        };
+        const cancel = () => {
           finish();
           resolve(null);
-        });
+        };
+        cancelPending = cancel;
+
+        input.addEventListener('cancel', cancel);
         input.addEventListener('change', () => {
           const file = input.files?.[0];
           finish();

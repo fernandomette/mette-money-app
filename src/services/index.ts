@@ -7,7 +7,7 @@ export { createServices, type AppServices, type CreateServicesOptions } from './
 export { AppProviders, useServices, type AppProvidersProps } from './provider';
 export type { BackendAdapter } from './backend/types';
 export type { DownloadRequest, FileAdapter, PickedFile, PickFileOptions } from './files/types';
-export type { FixtureData, FixtureMembershipRow, FixtureUser, FixtureWorkspaceRow } from './fixtures/types';
+export type { FixtureData, FixtureMembershipRow, FixtureUser, FixtureWorkspaceRow } from './in-memory/types';
 export type { Session, SessionAdapter } from './session/types';
 export { clearAllData, clearWorkspaceData, createQueryClient, shouldRetry } from './query/query-client';
 export { queryKeys } from './query/query-keys';

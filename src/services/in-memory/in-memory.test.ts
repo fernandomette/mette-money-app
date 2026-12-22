@@ -15,7 +15,7 @@ function user(id: string, canCreateWorkspace: boolean): FixtureUser {
     id,
     email: `${id}@exemplo.com`,
     displayName: id,
-    status: 'active',
+    status: 'ativo',
     deviceVerified: true,
     canCreateWorkspace,
   };
@@ -28,7 +28,7 @@ function workspace(id: string) {
     type: 'familiar',
     base_currency: 'BRL',
     timezone: 'America/Sao_Paulo',
-    status: 'active',
+    status: 'ativo',
   } as const;
 }
 
@@ -36,9 +36,9 @@ const contractData: FixtureData = {
   users: [user(s.userA, true), user(s.userB, false)],
   workspaces: [workspace(s.workspaceA), workspace(s.workspaceB), workspace(s.workspaceInactive)],
   memberships: [
-    { user_id: s.userA, workspace_id: s.workspaceA, role: 'owner', status: 'active' },
-    { user_id: s.userA, workspace_id: s.workspaceInactive, role: 'member', status: 'inactive' },
-    { user_id: s.userB, workspace_id: s.workspaceB, role: 'owner', status: 'active' },
+    { user_id: s.userA, workspace_id: s.workspaceA, role: 'proprietario', status: 'ativo' },
+    { user_id: s.userA, workspace_id: s.workspaceInactive, role: 'membro', status: 'inativo' },
+    { user_id: s.userB, workspace_id: s.workspaceB, role: 'proprietario', status: 'ativo' },
   ],
 };
 
@@ -67,13 +67,18 @@ describe('backend de fixtures', () => {
 
   it('os dados padrão passam na validação', async () => {
     const list = await build().listWorkspaces();
-    expect(list.map((m) => m.workspace.id)).toEqual(['familia-demo', 'ficticio-outro-ambiente']);
+    expect(list.map((m) => m.workspaceId)).toEqual([
+      'ficticio-familia',
+      'ficticio-casa-praia',
+      'ficticio-outro',
+      'ficticio-antigo',
+    ]);
   });
 
   it('dados fora do formato viram erro de validação, nunca valor na tela', async () => {
     const broken: FixtureData = {
       ...defaultFixtureData,
-      workspaces: [{ ...workspace('familia-demo'), base_currency: 'XYZ' as 'BRL' }],
+      workspaces: [{ ...workspace('ficticio-familia'), base_currency: 'XYZ' }],
     };
     await expect(build(broken).listWorkspaces()).rejects.toMatchObject({ kind: 'validation' });
   });
@@ -84,20 +89,20 @@ describe('backend de fixtures', () => {
     await expect(backend.listWorkspaces()).rejects.toBeInstanceOf(AppError);
     await expect(backend.listWorkspaces()).rejects.toMatchObject({ kind: 'offline' });
     backend.setSimulation({});
-    await expect(backend.listWorkspaces()).resolves.toHaveLength(2);
+    await expect(backend.listWorkspaces()).resolves.toHaveLength(4);
   });
 
   it('usuário inativo não lê nada', async () => {
-    const data: FixtureData = { ...defaultFixtureData, users: [{ ...fixtureUser, status: 'inactive' }] };
+    const data: FixtureData = { ...defaultFixtureData, users: [{ ...fixtureUser, status: 'inativo' }] };
     await expect(build(data).listWorkspaces()).rejects.toMatchObject({ kind: 'forbidden' });
   });
 
   it('cada instância tem sua cópia dos dados', async () => {
     const a = build();
-    await a.createWorkspace({ name: 'Novo', type: 'pessoal', baseCurrency: 'BRL', timezone: 'UTC' });
-    expect(await a.listWorkspaces()).toHaveLength(3);
-    expect(await build().listWorkspaces()).toHaveLength(2);
-    expect(defaultFixtureData.workspaces).toHaveLength(2);
+    await a.createWorkspace({ nome: 'Novo', tipo: 'pessoal', moeda: 'BRL', fuso: 'Europe/Lisbon' });
+    expect(await a.listWorkspaces()).toHaveLength(5);
+    expect(await build().listWorkspaces()).toHaveLength(4);
+    expect(defaultFixtureData.workspaces).toHaveLength(4);
   });
 
   it('todos os e-mails fictícios usam @exemplo.com', () => {

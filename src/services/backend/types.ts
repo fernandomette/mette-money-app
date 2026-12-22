@@ -8,11 +8,11 @@
  * - qualquer falha sai como `AppError`, sem detalhe interno.
  */
 import type { WorkspaceMembership } from '@/domain/workspace';
-import type { CreateWorkspaceInput } from '@/schemas/workspace';
+import type { NovoAmbienteInput } from '@/schemas/novo-ambiente';
 
 export interface BackendAdapter {
   /** Vínculos do usuário logado (ativos e inativos), com os dados de cada ambiente. */
   listWorkspaces(): Promise<WorkspaceMembership[]>;
   /** Cria um ambiente (exige autorização de criação, spec seção 3) e devolve o vínculo de proprietário. */
-  createWorkspace(input: CreateWorkspaceInput): Promise<WorkspaceMembership>;
+  createWorkspace(input: NovoAmbienteInput): Promise<WorkspaceMembership>;
 }

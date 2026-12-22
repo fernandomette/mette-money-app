@@ -1,13 +1,12 @@
-/** Período mês/ano (card #18). Importe daqui: `import { parsePeriod } from '@/domain/period'`. */
+/** Período mês/ano. Importe daqui: `import { formatPeriod } from '@/domain/period'`. */
 export {
-  addMonths,
-  comparePeriods,
   formatPeriod,
-  formatPeriodLabel,
+  monthName,
   nextPeriod,
-  parsePeriod,
+  parsePeriodKey,
   period,
   periodOf,
   previousPeriod,
+  toPeriodKey,
   type Period,
 } from './period';

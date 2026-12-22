@@ -9,7 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect } from 'react';
 
 import { useUiStore } from '@/state/ui-store';
-import type { CreateWorkspaceInput } from '@/schemas/workspace';
+import type { NovoAmbienteInput } from '@/schemas/novo-ambiente';
 
 import { useServices } from '../provider';
 import { clearAllData, clearWorkspaceData } from './query-client';
@@ -46,8 +46,8 @@ export function useCreateWorkspace() {
   const { backend } = useServices();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (input: CreateWorkspaceInput) => backend.createWorkspace(input),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['user'] }),
+    mutationFn: (input: NovoAmbienteInput) => backend.createWorkspace(input),
+    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.allMemberships() }),
   });
 }
 

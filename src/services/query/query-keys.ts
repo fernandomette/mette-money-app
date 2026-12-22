@@ -8,8 +8,10 @@
  */
 export const queryKeys = {
   session: () => ['session'] as const,
-  /** Vínculos do usuário: a chave inclui o usuário, para nunca misturar pessoas. */
-  memberships: (userId: string) => ['user', userId, 'memberships'] as const,
+  /** Prefixo dos vínculos de qualquer usuário: serve para invalidar a lista. */
+  allMemberships: () => ['memberships'] as const,
+  /** Vínculos de um usuário: a chave inclui o usuário, para nunca misturar pessoas. */
+  memberships: (userId: string) => [...queryKeys.allMemberships(), userId] as const,
   workspace: (workspaceId: string) => {
     const root = ['workspace', workspaceId] as const;
     return {

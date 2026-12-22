@@ -4,7 +4,7 @@
  * Nada é salvo no navegador: recarregar a página volta para a sessão inicial. `signInAs` existe
  * só aqui (não faz parte do contrato) para telas de demonstração e testes trocarem de pessoa.
  */
-import type { FixtureUser } from '../fixtures/types';
+import type { FixtureUser } from '../in-memory/types';
 import type { Session, SessionAdapter, SessionListener } from './types';
 
 /** Sessão de uma pessoa fictícia. */
