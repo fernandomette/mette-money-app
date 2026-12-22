@@ -11,7 +11,7 @@ import { useThemeColors } from '@/theme/use-theme-colors';
 
 import { AppHeader } from './app-header';
 import { NavItem } from './nav-item';
-import { navItems } from './nav-items';
+import { hiddenRoutes, navItems } from './nav-items';
 import { ShellProvider, useShell } from './shell-context';
 
 /**
@@ -24,7 +24,7 @@ import { ShellProvider, useShell } from './shell-context';
  * Usa as abas "headless" do expo-router (`expo-router/ui`) em todas as plataformas: elas só
  * cuidam da navegação, e o visual (lateral ou inferior) é nosso. As `NativeTabs` não fazem
  * menu lateral. Rotas novas dentro de `/w/[workspaceId]/` precisam de um `TabTrigger` aqui
- * (mesmo que escondido), senão as abas redirecionam para a primeira.
+ * (as que não são abas entram em `hiddenRoutes`), senão as abas redirecionam para a primeira.
  */
 export function AppShell({ workspace }: { workspace: FixtureWorkspace }) {
   const colors = useThemeColors();
@@ -54,6 +54,11 @@ function ShellLayout({ workspace }: { workspace: FixtureWorkspace }) {
     </TabTrigger>
   ));
 
+  // Só registram a rota: não aparecem, não recebem foco e o leitor de tela não os lê.
+  const hiddenTriggers = hiddenRoutes.map((route) => (
+    <TabTrigger key={route} name={route} href={`/w/${workspace.id}/${route}`} style={styles.hidden} />
+  ));
+
   // O próprio <Tabs> é a moldura (linha no tablet/desktop, coluna no celular): o expo-router só
   // encontra os TabTrigger em filhos diretos de <Tabs>, de fragmentos ou de <TabList>, nunca
   // dentro de uma <View> comum.
@@ -74,6 +79,7 @@ function ShellLayout({ workspace }: { workspace: FixtureWorkspace }) {
             ])}>
             <Text style={[styles.brand, { color: colors.text }]}>Mette Money</Text>
             {triggers}
+            {hiddenTriggers}
           </View>
         </TabList>
       ) : null}
@@ -97,6 +103,7 @@ function ShellLayout({ workspace }: { workspace: FixtureWorkspace }) {
               { backgroundColor: colors.surface, borderTopColor: colors.border },
             ])}>
             {triggers}
+            {hiddenTriggers}
           </View>
         </TabList>
       ) : null}
@@ -142,6 +149,7 @@ const styles = StyleSheet.create({
   rootSide: { flexDirection: 'row' },
   main: { flex: 1, minWidth: 0 },
   slot: { flex: 1 },
+  hidden: { display: 'none' },
   sideNav: { flexDirection: 'column', justifyContent: 'flex-start', borderRightWidth: 1, paddingHorizontal: spacing.sm, gap: spacing.xs },
   brand: { ...textStyles.title3, paddingHorizontal: spacing.md, paddingBottom: spacing.lg },
   bottomNav: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1 },

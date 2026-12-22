@@ -5,6 +5,7 @@ import { formatPeriod } from '@/domain/period/period';
 import { radius, spacing, textStyles } from '@/theme';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
+import { SettingsLink } from './settings-link';
 import { useShell } from './shell-context';
 
 /**
@@ -30,6 +31,7 @@ export function AppHeader({ showBrand }: { showBrand: boolean }) {
         <Text style={[styles.period, { color: colors.onBrand }]}>Período: {formatPeriod(workspace.period)}</Text>
       </View>
       <Text style={[styles.badge, { color: colors.onBrand, borderColor: colors.onBrand }]}>Dados fictícios</Text>
+      <SettingsLink />
     </View>
   );
 }
