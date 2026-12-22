@@ -36,10 +36,12 @@ export const novoAmbienteSchema = z.object({
   fuso: z.string().pipe(z.enum(workspaceTimezones, { error: 'Escolha o fuso horário.' })),
 });
 
+/** O que o formulário envia (texto, antes da validação). */
+export type NovoAmbienteInput = z.input<typeof novoAmbienteSchema>;
 export type NovoAmbiente = z.output<typeof novoAmbienteSchema>;
 
 /** Valores iniciais: moeda e fuso já sugeridos (BRL · America/Sao_Paulo, como no protótipo). */
-export const novoAmbienteInicial: z.input<typeof novoAmbienteSchema> = {
+export const novoAmbienteInicial: NovoAmbienteInput = {
   nome: '',
   tipo: '',
   moeda: 'BRL',
