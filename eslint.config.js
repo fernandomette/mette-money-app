@@ -23,6 +23,13 @@ const supabaseImportRule = {
   message: 'O Supabase só é usado em src/services/supabase/ (card #18).',
 };
 
+// Card #19: dado fictício não entra nos serviços. Só o módulo `src/fixtures` é barrado; uma pasta
+// `fixtures` local, com dados de um teste, continua permitida.
+const fixturesImportRule = {
+  group: ['@/fixtures', '@/fixtures/*'],
+  message: 'src/services não lê src/fixtures: quem cria o adaptador passa os dados (card #19).',
+};
+
 module.exports = defineConfig([
   expoConfig,
   {
@@ -39,6 +46,22 @@ module.exports = defineConfig([
     rules: {
       'no-restricted-syntax': ['error', ...envAccessRule],
       'no-restricted-imports': ['error', { patterns: [supabaseImportRule] }],
+    },
+  },
+  {
+    // Serviços sem dados fictícios (card #19). Repete a regra do Supabase porque, no ESLint, o
+    // último bloco que vale para o arquivo substitui a lista de `no-restricted-imports` anterior.
+    files: ['src/services/**/*.{ts,tsx}'],
+    ignores: ['src/services/supabase/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [supabaseImportRule, fixturesImportRule] }],
+    },
+  },
+  {
+    // A pasta do Supabase pode importar o cliente, mas também não lê dados fictícios.
+    files: ['src/services/supabase/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [fixturesImportRule] }],
     },
   },
   {

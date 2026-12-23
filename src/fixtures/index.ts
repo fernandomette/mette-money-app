@@ -5,8 +5,9 @@
  * - nada aqui é dado real (bancos "A/B/C", "X/Y", titulares "A");
  * - ids começam com `ficticio-`;
  * - dinheiro sempre em centavos (`Money`, bigint), nunca número com vírgula;
- * - só telas e adaptadores fictícios leem daqui; as regras puras (`src/domain`) não.
- * O card #19 consolida estas fixtures e o card #18 as liga aos adaptadores.
+ * - e-mails, se houver, só em `exemplo.com`; nenhum número de cartão, conta ou documento;
+ * - só telas leem daqui; o ESLint barra `src/domain` e `src/services`.
+ * `fixtures.test.ts` confere estas regras. As fixtures saem dos fluxos protegidos na Etapa 02.
  */
 export { accounts, type FixtureAccount } from './accounts';
 export { activeWorkspace, findWorkspace, type FixtureWorkspace } from './active-workspace';
