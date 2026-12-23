@@ -34,15 +34,26 @@ test.describe('/workspaces', () => {
     await expect(lista.getByRole('button', { name: 'Outro ambiente, Membro, Ativo' })).toBeVisible();
     // Vínculo inativado não aparece: a lista mostra só vínculos permitidos.
     await expect(page.getByText('Ambiente antigo')).toHaveCount(0);
-    // Sem barra de abas nesta tela.
-    await expect(page.getByText('Explore', { exact: true })).toHaveCount(0);
+    // Sem menu de navegação nesta tela.
+    await expect(page.getByRole('navigation')).toHaveCount(0);
     expect(erros).toEqual([]);
   });
 
   test('escolher um ambiente entra no app', async ({ page }) => {
     await page.goto('/workspaces');
+    await page.getByRole('button', { name: /^Financeiro familiar/ }).click();
+    await expect(page).toHaveURL(/\/w\/ficticio-familia\/home$/);
+    await expect(titulo(page, 'Início')).toBeVisible();
+  });
+
+  test('ambiente sem dados de exemplo avisa, não mostra valores de outro e deixa voltar', async ({ page }) => {
+    await page.goto('/workspaces');
     await page.getByRole('button', { name: /^Casa de praia/ }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/w\/ficticio-casa-praia\/home$/);
+    await expect(page.getByRole('status')).toContainText('Casa de praia: sem dados de exemplo');
+    await expect(page.locator('body')).not.toContainText('R$');
+    await page.getByRole('button', { name: 'Escolher outro ambiente' }).click();
+    await expect(titulo(page, 'Escolher ambiente')).toBeVisible();
   });
 
   test('escolhe pelo teclado (Tab e Enter)', async ({ page }) => {
@@ -54,12 +65,12 @@ test.describe('/workspaces', () => {
     }
     await expect(alvo).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/w\/ficticio-outro\/home$/);
   });
 
   test('um vínculo: entra direto; com ?trocar=1 mostra a lista', async ({ page }) => {
     await page.goto('/workspaces?cenario=um');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/w\/ficticio-familia\/home$/);
 
     await page.goto('/workspaces?cenario=um&trocar=1');
     await expect(page.getByText('Você tem acesso a 1 ambiente. Escolha em qual quer entrar.')).toBeVisible();
@@ -126,7 +137,7 @@ test.describe('/workspaces/new', () => {
     await escolher(page, 'Fuso horário', 'Lisboa (Europe/Lisbon)');
     await page.getByRole('button', { name: 'Criar ambiente' }).click();
 
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/w\/ficticio-familia\/home$/);
   });
 
   test('preenche só pelo teclado', async ({ page }) => {
@@ -146,7 +157,7 @@ test.describe('/workspaces/new', () => {
 
     await page.getByRole('button', { name: 'Criar ambiente' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/w\/ficticio-familia\/home$/);
   });
 
   test('cancelar volta para a lista de ambientes', async ({ page }) => {

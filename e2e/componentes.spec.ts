@@ -16,6 +16,8 @@ test('vitrine abre sem erros e mostra os componentes', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'E-mail' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Saldo disponível' })).toContainText('R$ 8.450,00');
   await expect(page.getByText('Atrasado').first()).toBeVisible();
+  // Rota escondida, fora de qualquer menu.
+  await expect(page.getByRole('navigation')).toHaveCount(0);
   expect(erros).toEqual([]);
 });
 

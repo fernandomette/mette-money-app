@@ -2,11 +2,17 @@
 // Só fluxo visual com dados fictícios (Etapa 01): nada de autenticação de verdade.
 import { expect, test, type Page } from '@playwright/test';
 
-/** As telas de acesso não têm barra de abas nem dados financeiros. */
+/** As telas de acesso não têm menu de navegação nem dados financeiros. */
 async function semBarraDeAbas(page: Page) {
-  await expect(page.getByText('Componentes', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.getByText(/R\$/)).toHaveCount(0);
 }
+
+test('o endereço principal leva ao login', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
+});
 
 test.describe('/login', () => {
   test('abre sem barra de abas e sem erros no console', async ({ page }) => {

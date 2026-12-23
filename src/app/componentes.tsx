@@ -1,10 +1,11 @@
 /**
  * Vitrine dos componentes base (card #10) e dos estados de tela (card #13), em /componentes.
- * Serve para revisar visual e acessibilidade enquanto as telas reais não existem.
- * Só dados fictícios. Sai junto com o template no card #19 (ou fica restrita ao desenvolvimento).
+ * Serve para revisar visual e acessibilidade, e os testes E2E a usam.
+ * Rota escondida: nenhum menu aponta para cá, só abre pelo endereço.
+ * Contas e valores de exemplo vêm de `@/fixtures` (dados fictícios).
  */
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
@@ -30,10 +31,13 @@ import {
   formatMoney,
   parseMoney,
   parseMoneyErrorMessages,
+  sum,
   toMinorUnitsString,
   type CurrencyCode,
   type Money,
 } from '@/domain/money';
+import { statusBadge } from '@/features/monthly/status';
+import { accounts, activeWorkspace, expenseGroups, previousPending } from '@/fixtures';
 import { maxContentWidth, spacing, textStyles } from '@/theme';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
@@ -41,6 +45,16 @@ const kinds = [
   { value: 'familiar', label: 'Familiar' },
   { value: 'empresarial', label: 'Empresarial / MEI' },
 ] as const;
+
+// Exemplos com os mesmos dados fictícios das abas, para a vitrine não divergir delas.
+const availableAccounts = accounts.filter((account) => account.includeInAvailable);
+const available = formatMoney(
+  sum(
+    availableAccounts.map((account) => account.balance),
+    'BRL',
+  ),
+);
+const accountCount = `${availableAccounts.length} contas`;
 
 type Kind = (typeof kinds)[number]['value'];
 
@@ -121,8 +135,6 @@ export default function ComponentsShowcase() {
   const [currency, setCurrency] = useState<CurrencyCode>('BRL');
   const [amount, setAmount] = useState<Money | null>(null);
   const insets = useSafeAreaInsets();
-  // Espaço para a barra de abas do template: no topo na web, embaixo no celular.
-  const tabBarSpace = { top: Platform.OS === 'web' ? 72 : 0, bottom: Platform.OS === 'web' ? 0 : 80 };
 
   return (
     <ScrollView
@@ -130,8 +142,8 @@ export default function ComponentsShowcase() {
       contentContainerStyle={[
         styles.page,
         {
-          paddingTop: insets.top + tabBarSpace.top + spacing.lg,
-          paddingBottom: insets.bottom + tabBarSpace.bottom + spacing.xl,
+          paddingTop: insets.top + spacing.lg,
+          paddingBottom: insets.bottom + spacing.xl,
         },
       ]}>
       <View style={styles.column}>
@@ -207,24 +219,22 @@ export default function ComponentsShowcase() {
 
         <SectionHeader title="Painéis e listas" />
         <View style={styles.stack}>
-          <Panel title="Saldo disponível" value="R$ 8.450,00" detail="4 contas · investimentos ocultos" />
-          <Panel title="Apartamento">
-            <ListItem title="Condomínio" value="R$ 480,00" status={{ tone: 'success', label: 'Pago' }} />
-            <ListItem
-              title="Energia"
-              detail="Vence 15/12"
-              value="R$ 180,00"
-              status={{ tone: 'warning', label: 'Pendente' }}
-              onPress={() => setLastAction('Abrir Energia')}
-            />
-            <ListItem
-              title="Internet"
-              detail="Venceu 10/12"
-              value="R$ 120,00"
-              status={{ tone: 'error', label: 'Atrasado' }}
-              onPress={() => setLastAction('Abrir Internet')}
-            />
-          </Panel>
+          <Panel title="Saldo disponível" value={available} detail={`${accountCount} · investimentos ocultos`} />
+          {expenseGroups.map((group) => (
+            <Panel key={group.id} title={group.title}>
+              {[...group.expenses, ...previousPending].map((expense) => (
+                <ListItem
+                  key={expense.id}
+                  title={expense.name}
+                  detail={expense.detail}
+                  value={formatMoney(expense.amount)}
+                  status={statusBadge(expense.status)}
+                  // A linha paga não abre nada: mostra o item de lista sem ação.
+                  onPress={expense.status === 'pago' ? undefined : () => setLastAction(`Abrir ${expense.name}`)}
+                />
+              ))}
+            </Panel>
+          ))}
         </View>
 
         <SectionHeader title="Status" />
@@ -318,7 +328,7 @@ export default function ComponentsShowcase() {
             status={showcaseStatus(stateChoice ?? 'ready', setLastAction)}
             workspaceId={workspace}
             dataWorkspaceId="familiar">
-            <Panel title="Saldo do ambiente" value="R$ 8.450,00" detail="Financeiro familiar · 4 contas" />
+            <Panel title="Saldo do ambiente" value={available} detail={`${activeWorkspace.name} · ${accountCount}`} />
           </ScreenStateGate>
         </View>
       </View>
