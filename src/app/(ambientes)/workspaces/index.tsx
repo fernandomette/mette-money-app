@@ -13,7 +13,7 @@ import { Button, ListItem, Panel, ScreenState } from '@/components/ui';
 import { decideWorkspaceEntry } from '@/domain/workspace';
 import { useWorkspaceScenario } from '@/features/ambientes/cenario';
 import { TelaCheia } from '@/features/ambientes/tela-cheia';
-import { accessRoutes, roleLabels } from '@/features/ambientes/textos';
+import { accessRoutes, roleLabels, workspaceHomeHref } from '@/features/ambientes/textos';
 
 export default function EscolherAmbienteScreen() {
   const { name, scenario } = useWorkspaceScenario();
@@ -23,8 +23,9 @@ export default function EscolherAmbienteScreen() {
   if (entry.kind === 'bloqueado') {
     return <Redirect href={{ pathname: '/inactive', params: { motivo: entry.reason, cenario: name } }} />;
   }
-  // Entrada direta. Até as rotas do ambiente existirem (card #16), "entrar" leva ao início.
-  if (entry.kind === 'entrar-direto' && trocar !== '1') return <Redirect href="/" />;
+  if (entry.kind === 'entrar-direto' && trocar !== '1') {
+    return <Redirect href={workspaceHomeHref(entry.workspace.workspaceId)} />;
+  }
 
   const workspaces =
     entry.kind === 'escolher' ? entry.workspaces : entry.kind === 'entrar-direto' ? [entry.workspace] : [];
@@ -66,8 +67,7 @@ export default function EscolherAmbienteScreen() {
             title={workspace.workspaceName}
             detail={roleLabels[workspace.role]}
             status={{ tone: 'success', label: 'Ativo' }}
-            // Até as rotas do ambiente existirem (card #16), "entrar" leva ao início.
-            onPress={() => router.replace('/')}
+            onPress={() => router.replace(workspaceHomeHref(workspace.workspaceId))}
           />
         ))}
       </Panel>

@@ -9,7 +9,8 @@ import { Button, FormErrorSummary, ScreenState, Select, TextField, useZodForm } 
 import { currencies, currencyCodes } from '@/domain/money';
 import { useWorkspaceScenario } from '@/features/ambientes/cenario';
 import { TelaCheia } from '@/features/ambientes/tela-cheia';
-import { timezoneOptions, workspaceTypeOptions } from '@/features/ambientes/textos';
+import { timezoneOptions, workspaceHomeHref, workspaceTypeOptions } from '@/features/ambientes/textos';
+import { activeWorkspace } from '@/fixtures';
 import { novoAmbienteInicial, novoAmbienteSchema, workspaceNameLimits } from '@/schemas/novo-ambiente';
 
 const currencyOptions = currencyCodes.map((code) => ({ value: code, label: `${currencies[code].name} (${code})` }));
@@ -71,8 +72,12 @@ export default function NovoAmbienteScreen() {
         onChange={(value) => form.setValue('fuso', value)}
       />
       <FormErrorSummary messages={form.errorList.map((error) => error.message)} submitCount={form.submitCount} />
-      {/* Etapa 01: nada é gravado. Na Etapa 02, `createWorkspace` na API e entrada no ambiente novo. */}
-      <Button label="Criar ambiente" onPress={form.handleSubmit(() => router.replace('/'))} />
+      {/* Etapa 01: nada é gravado, então abre o ambiente fictício que tem dados.
+          Na Etapa 02, `createWorkspace` na API e entrada no ambiente novo. */}
+      <Button
+        label="Criar ambiente"
+        onPress={form.handleSubmit(() => router.replace(workspaceHomeHref(activeWorkspace.id)))}
+      />
       <Button variant="secondary" label="Cancelar" onPress={voltar} />
     </TelaCheia>
   );

@@ -359,7 +359,7 @@ Domínios `.com.br` são gerenciados pelo **Registro.br** (ou por outro DNS que 
 | Pré-req: GitHub + 2FA + repo público | Concluído (fernandomette/mette-money, gh logado) | URL do repo | — |
 | Separação em dois repositórios | Concluído (14/12/2026): `mette-money-app` (renomeado) e `mette-money-api` (novo), branches `main` e `homolog` protegidas, quadro Kanban único. Publicado na `main` pelos releases app #44 e API #56 | Rulesets, quadro e releases no GitHub | — |
 | 00 | **Concluída** (14/12/2026): Expo Web, Supabase local, GitHub público, verificador de segredos | Setup reproduzível + push | `local-00` |
-| 01 | Não iniciada | Navegação e testes base | `local-01` |
+| 01 | Em andamento (22/12/2026): cards #8 a #18 e #51 na `homolog`; #19 em revisão; falta o aceite (#20) | Navegação e testes base | `local-01` |
 | 02 | Não iniciada | Gate de segurança | `local-02` |
 | 03 | Não iniciada | Livro consistente | `local-03` |
 | 04 | Não iniciada | Planejamento sem duplicidade | `local-04` |
@@ -370,5 +370,4 @@ Domínios `.com.br` são gerenciados pelo **Registro.br** (ou por outro DNS que 
 | 09 | Não iniciada | Homologação | `v0.1.0-local` |
 
 ### Próximo passo imediato
-1. Iniciar a Etapa 01 pelo quadro Kanban (coluna Para Fazer), a partir da branch `homolog` do `mette-money-app`.
-2. Próximo release `homolog -> main` do app inclui o PR #45 (um único `.env`).
+1. Fechar a Etapa 01: concluir o card #19 e validar o aceite no card #20 (tag `local-01` depois do merge na `main`).
