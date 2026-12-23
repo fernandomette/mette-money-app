@@ -93,30 +93,33 @@ export function getSettingsSection(id: SettingsSectionId): SettingsSection {
   return section;
 }
 
-/** Endereço da seção. As do ambiente levam o id do ambiente atual na URL. */
-export function settingsSectionHref(id: SettingsSectionId, workspaceId: string): string {
-  const w = `/w/${encodeURIComponent(workspaceId)}`;
+/**
+ * Endereço da seção. As do ambiente levam o id do ambiente atual na URL.
+ * `as const` mantém o formato da rota no tipo: o Expo Router confere se ela existe.
+ */
+export function settingsSectionHref(id: SettingsSectionId, workspaceId: string) {
+  const w = `/w/${encodeURIComponent(workspaceId)}` as const;
   switch (id) {
     case 'members':
-      return `${w}/settings/members`;
+      return `${w}/settings/members` as const;
     case 'categories':
-      return `${w}/settings/categories`;
+      return `${w}/settings/categories` as const;
     case 'alerts':
-      return `${w}/settings/alerts`;
+      return `${w}/settings/alerts` as const;
     case 'security':
       // Tela do usuário, fora do ambiente. O `ambiente` na URL só serve para o "Voltar"
       // saber para qual lista de Configurações retornar quando a página é aberta direto.
-      return `/settings/security?ambiente=${encodeURIComponent(workspaceId)}`;
+      return `/settings/security?ambiente=${encodeURIComponent(workspaceId)}` as const;
     case 'backups':
-      return `${w}/backups`;
+      return `${w}/backups` as const;
     case 'reports':
-      return `${w}/reports`;
+      return `${w}/reports` as const;
   }
 }
 
 /** Endereço da lista de Configurações do ambiente. */
-export function settingsHref(workspaceId: string): string {
-  return `/w/${encodeURIComponent(workspaceId)}/settings`;
+export function settingsHref(workspaceId: string) {
+  return `/w/${encodeURIComponent(workspaceId)}/settings` as const;
 }
 
 /** "Trocar ambiente" (card #15). `trocar=1` mostra a lista mesmo para quem só tem um ambiente. */
