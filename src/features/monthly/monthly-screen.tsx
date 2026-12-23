@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 
-import { ScreenContainer } from '@/components/shell/screen-container';
 import { useShell } from '@/components/shell/shell-context';
 import { Button, ListItem, Panel, SectionHeader } from '@/components/ui';
 import { formatAmount, formatMoney, subtract } from '@/domain/money';
+import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { expenseGroups, previousPending, revenues } from '@/fixtures';
 
 import { statusBadge } from './status';
@@ -12,9 +12,20 @@ import { statusBadge } from './status';
 export function MonthlyScreen() {
   const router = useRouter();
   const shell = useShell();
+  const openNewEntry = () => {
+    shell.requestHeadingFocus();
+    router.navigate(`/w/${shell.workspace.id}/new`);
+  };
 
   return (
-    <ScreenContainer title="Mensal">
+    <WorkspaceScreen
+      title="Mensal"
+      isEmpty={expenseGroups.length + previousPending.length + revenues.length === 0}
+      empty={{
+        title: 'Nenhuma despesa ou receita no mês',
+        message: 'O planejamento do mês aparece aqui.',
+        action: { label: 'Adicionar despesa ou receita', onPress: openNewEntry },
+      }}>
       <SectionHeader title="Despesas" />
       {expenseGroups.map((group) => (
         <Panel key={group.id} title={group.title}>
@@ -70,11 +81,8 @@ export function MonthlyScreen() {
       <Button
         label="Adicionar despesa ou receita"
         accessibilityHint="Abre a aba Lançar"
-        onPress={() => {
-          shell.requestHeadingFocus();
-          router.navigate(`/w/${shell.workspace.id}/new`);
-        }}
+        onPress={openNewEntry}
       />
-    </ScreenContainer>
+    </WorkspaceScreen>
   );
 }

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
 import { FutureAction } from '@/components/shell/future-action';
-import { ScreenContainer } from '@/components/shell/screen-container';
 import { Button, ListItem, Panel } from '@/components/ui';
 import { formatMoney, sum } from '@/domain/money';
+import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { accounts } from '@/fixtures';
 
 const available = accounts.filter((account) => account.includeInAvailable);
@@ -21,7 +21,13 @@ export function AccountsScreen() {
   );
 
   return (
-    <ScreenContainer title="Contas">
+    <WorkspaceScreen
+      title="Contas"
+      isEmpty={accounts.length === 0}
+      empty={{
+        title: 'Nenhuma conta cadastrada',
+        message: 'As contas do ambiente e o saldo de cada uma aparecem aqui.',
+      }}>
       <Panel
         title="Disponível"
         value={formatMoney(
@@ -52,6 +58,6 @@ export function AccountsScreen() {
       </Panel>
 
       <FutureAction label="Conciliar contas" stage="Etapa 06 (conciliação)" />
-    </ScreenContainer>
+    </WorkspaceScreen>
   );
 }

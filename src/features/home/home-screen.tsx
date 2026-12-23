@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 
-import { PanelGrid, ScreenContainer } from '@/components/shell/screen-container';
+import { PanelGrid } from '@/components/shell/screen-container';
 import { useShell } from '@/components/shell/shell-context';
 import { Button, Panel } from '@/components/ui';
 import { formatMoney } from '@/domain/money';
+import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { accounts, billingGroups, expenseGroups, previousPending, revenues } from '@/fixtures';
 
 import { dashboardSummary } from './dashboard-summary';
@@ -14,10 +15,21 @@ const summary = dashboardSummary({ accounts, billingGroups, expenseGroups, previ
 export function HomeScreen() {
   const router = useRouter();
   const shell = useShell();
+  const openNewEntry = () => {
+    shell.requestHeadingFocus();
+    router.navigate(`/w/${shell.workspace.id}/new`);
+  };
   const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
   return (
-    <ScreenContainer title="Início">
+    <WorkspaceScreen
+      title="Início"
+      isEmpty={accounts.length + expenseGroups.length + revenues.length + billingGroups.length === 0}
+      empty={{
+        title: 'Nada para resumir ainda',
+        message: 'O resumo do mês aparece depois do primeiro lançamento.',
+        action: { label: 'Fazer um lançamento', onPress: openNewEntry },
+      }}>
       <PanelGrid>
         {[
           <Panel
@@ -55,6 +67,6 @@ export function HomeScreen() {
           router.navigate(`/w/${shell.workspace.id}/accounts`);
         }}
       />
-    </ScreenContainer>
+    </WorkspaceScreen>
   );
 }
