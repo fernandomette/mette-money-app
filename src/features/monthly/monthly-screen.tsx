@@ -1,8 +1,6 @@
-import { useRouter } from 'expo-router';
-
-import { useShell } from '@/components/shell/shell-context';
 import { Button, ListItem, Panel, SectionHeader } from '@/components/ui';
 import { formatAmount, formatMoney, subtract } from '@/domain/money';
+import { useGoToTab } from '@/features/workspace-screen/use-go-to-tab';
 import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { expenseGroups, previousPending, revenues } from '@/fixtures';
 
@@ -10,12 +8,7 @@ import { statusBadge } from './status';
 
 /** Aba Mensal (protótipo 10.2 "Planejamento mensal" e "Receitas"), com dados fictícios. */
 export function MonthlyScreen() {
-  const router = useRouter();
-  const shell = useShell();
-  const openNewEntry = () => {
-    shell.requestHeadingFocus();
-    router.navigate(`/w/${shell.workspace.id}/new`);
-  };
+  const goToTab = useGoToTab();
 
   return (
     <WorkspaceScreen
@@ -24,7 +17,7 @@ export function MonthlyScreen() {
       empty={{
         title: 'Nenhuma despesa ou receita no mês',
         message: 'O planejamento do mês aparece aqui.',
-        action: { label: 'Adicionar despesa ou receita', onPress: openNewEntry },
+        action: { label: 'Adicionar despesa ou receita', onPress: () => goToTab('new') },
       }}>
       <SectionHeader title="Despesas" />
       {expenseGroups.map((group) => (
@@ -81,7 +74,7 @@ export function MonthlyScreen() {
       <Button
         label="Adicionar despesa ou receita"
         accessibilityHint="Abre a aba Lançar"
-        onPress={openNewEntry}
+        onPress={() => goToTab('new')}
       />
     </WorkspaceScreen>
   );

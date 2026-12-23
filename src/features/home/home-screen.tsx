@@ -1,9 +1,7 @@
-import { useRouter } from 'expo-router';
-
 import { PanelGrid } from '@/components/shell/screen-container';
-import { useShell } from '@/components/shell/shell-context';
 import { Button, Panel } from '@/components/ui';
 import { formatMoney } from '@/domain/money';
+import { useGoToTab } from '@/features/workspace-screen/use-go-to-tab';
 import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { accounts, billingGroups, expenseGroups, previousPending, revenues } from '@/fixtures';
 
@@ -13,12 +11,7 @@ const summary = dashboardSummary({ accounts, billingGroups, expenseGroups, previ
 
 /** Aba Início (protótipo 10.2 "Dezembro 2026"): resumo do mês com dados fictícios. */
 export function HomeScreen() {
-  const router = useRouter();
-  const shell = useShell();
-  const openNewEntry = () => {
-    shell.requestHeadingFocus();
-    router.navigate(`/w/${shell.workspace.id}/new`);
-  };
+  const goToTab = useGoToTab();
   const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
   return (
@@ -28,7 +21,7 @@ export function HomeScreen() {
       empty={{
         title: 'Nada para resumir ainda',
         message: 'O resumo do mês aparece depois do primeiro lançamento.',
-        action: { label: 'Fazer um lançamento', onPress: openNewEntry },
+        action: { label: 'Fazer um lançamento', onPress: () => goToTab('new') },
       }}>
       <PanelGrid>
         {[
@@ -62,10 +55,7 @@ export function HomeScreen() {
       <Button
         label="Conferir saldos"
         accessibilityHint="Abre a aba Contas"
-        onPress={() => {
-          shell.requestHeadingFocus();
-          router.navigate(`/w/${shell.workspace.id}/accounts`);
-        }}
+        onPress={() => goToTab('accounts')}
       />
     </WorkspaceScreen>
   );
