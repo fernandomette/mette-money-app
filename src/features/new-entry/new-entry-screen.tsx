@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { z } from 'zod';
 
-import { ScreenContainer } from '@/components/shell/screen-container';
 import { AlertBanner, Button, FormErrorSummary, Panel, Select, TextField, useZodForm } from '@/components/ui';
 import { formatMoney, parseMoney, parseMoneyErrorMessages } from '@/domain/money';
+import { useGoToTab } from '@/features/workspace-screen/use-go-to-tab';
+import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { accounts, categories } from '@/fixtures';
 import { spacing } from '@/theme';
 
@@ -45,6 +46,7 @@ const initialValues = { tipo: '', valor: '', categoria: '', conta: '', data: '15
  * mas não grava nada: nesta etapa os dados são fictícios.
  */
 export function NewEntryScreen() {
+  const goToTab = useGoToTab();
   const form = useZodForm(entrySchema, initialValues);
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -52,7 +54,14 @@ export function NewEntryScreen() {
     list.find((option) => option.value === value)?.label ?? value;
 
   return (
-    <ScreenContainer title="Lançar">
+    <WorkspaceScreen
+      title="Lançar"
+      isEmpty={accountOptions.length === 0}
+      empty={{
+        title: 'Cadastre uma conta antes de lançar',
+        message: 'Todo lançamento sai de uma conta ou entra em uma.',
+        action: { label: 'Ver contas', onPress: () => goToTab('accounts') },
+      }}>
       {saved ? (
         <AlertBanner
           tone="success"
@@ -113,6 +122,6 @@ export function NewEntryScreen() {
           form.reset();
         })}
       />
-    </ScreenContainer>
+    </WorkspaceScreen>
   );
 }

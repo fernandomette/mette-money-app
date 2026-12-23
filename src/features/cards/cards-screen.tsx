@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FutureAction } from '@/components/shell/future-action';
-import { ScreenContainer } from '@/components/shell/screen-container';
 import { ListItem, Panel } from '@/components/ui';
 import { useFocusRing } from '@/components/ui/use-focus-ring';
 import { formatMoney } from '@/domain/money';
+import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { billingGroups, invoiceTotal, type FixtureBillingGroup } from '@/fixtures';
 import { minTouchTarget, spacing, textStyles } from '@/theme';
 import { useThemeColors } from '@/theme/use-theme-colors';
@@ -16,12 +16,18 @@ import { useThemeColors } from '@/theme/use-theme-colors';
  */
 export function CardsScreen() {
   return (
-    <ScreenContainer title="Cartões">
+    <WorkspaceScreen
+      title="Cartões"
+      isEmpty={billingGroups.length === 0}
+      empty={{
+        title: 'Nenhum cartão cadastrado',
+        message: 'As faturas e os cartões do ambiente aparecem aqui.',
+      }}>
       {billingGroups.map((group, index) => (
         <BillingGroupPanel key={group.id} group={group} initiallyOpen={index === 0} />
       ))}
       <FutureAction label="Adicionar cartão" stage="Etapa 05 (cartões e faturas)" />
-    </ScreenContainer>
+    </WorkspaceScreen>
   );
 }
 
