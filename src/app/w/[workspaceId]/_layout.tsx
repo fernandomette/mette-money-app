@@ -1,14 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
 
 import { AppShell } from '@/components/shell/app-shell';
 import { ScreenState } from '@/components/ui';
 import { isActiveMembership } from '@/domain/workspace';
+import { TelaCheia } from '@/features/ambientes/tela-cheia';
 import { switchWorkspaceHref } from '@/features/settings';
 import { findWorkspace } from '@/fixtures';
 import { workspaceScenarios } from '@/fixtures/workspaces';
-import { spacing } from '@/theme';
-import { useThemeColors } from '@/theme/use-theme-colors';
 
 /**
  * Layout das rotas de um ambiente (`/w/:id/...`, spec seção 11).
@@ -25,13 +23,12 @@ export default function WorkspaceLayout() {
 }
 
 function WorkspaceUnavailable({ workspaceId }: { workspaceId: string }) {
-  const colors = useThemeColors();
   const listed = workspaceScenarios.varios.memberships.find(
     (membership) => membership.workspaceId === workspaceId && isActiveMembership(membership),
   );
   const action = { label: 'Escolher outro ambiente', onPress: () => router.replace(switchWorkspaceHref) };
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+    <TelaCheia title="Ambiente indisponível">
       {listed ? (
         <ScreenState
           kind="empty"
@@ -48,10 +45,6 @@ function WorkspaceUnavailable({ workspaceId }: { workspaceId: string }) {
           testID="ambiente-nao-encontrado"
         />
       )}
-    </ScrollView>
+    </TelaCheia>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { padding: spacing.lg },
-});

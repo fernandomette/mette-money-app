@@ -38,6 +38,7 @@ import {
 } from '@/domain/money';
 import { statusBadge } from '@/features/monthly/status';
 import { accounts, activeWorkspace, expenseGroups, previousPending } from '@/fixtures';
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { maxContentWidth, spacing, textStyles } from '@/theme';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
@@ -135,6 +136,7 @@ export default function ComponentsShowcase() {
   const [currency, setCurrency] = useState<CurrencyCode>('BRL');
   const [amount, setAmount] = useState<Money | null>(null);
   const insets = useSafeAreaInsets();
+  useDocumentTitle('Componentes base');
 
   return (
     <ScrollView
@@ -146,7 +148,7 @@ export default function ComponentsShowcase() {
           paddingBottom: insets.bottom + spacing.xl,
         },
       ]}>
-      <View style={styles.column}>
+      <View role="main" style={styles.column}>
         <Text role="heading" aria-level={1} style={[styles.title, { color: colors.text }]}>
           Componentes base
         </Text>

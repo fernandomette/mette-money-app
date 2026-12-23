@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { createElement, type ReactNode } from 'react';
+import { createElement, useEffect, type EffectCallback, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InviteScreen } from './invite-screen';
@@ -18,6 +18,7 @@ const navegacao = vi.hoisted(() => ({
 vi.mock('expo-router', () => ({
   router: { push: navegacao.push, replace: navegacao.replace },
   useLocalSearchParams: () => navegacao.params,
+  useFocusEffect: (efeito: EffectCallback) => useEffect(efeito, [efeito]),
   Link: ({ href, children }: { href: string; children: ReactNode }) => createElement('a', { href }, children),
 }));
 
