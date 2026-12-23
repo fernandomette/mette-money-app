@@ -50,3 +50,6 @@ export const accessRoutes = {
   login: '/login',
   invite: '/invite',
 } as const;
+
+/** Entrar num ambiente é abrir o Início dele (`/w/:id/home`, spec seção 11). */
+export const workspaceHomeHref = (workspaceId: string) => `/w/${encodeURIComponent(workspaceId)}/home` as const;
