@@ -1,6 +1,6 @@
 # Aceite da Etapa 01 — Interface base (card #20)
 
-> Conferido em 23/12/2026, no Windows, com o build web de produção (`expo export`) e só dados fictícios.
+> Conferido em 23/12/2026, no Windows, com o build web de produção (`expo export`) e só dados fictícios. Teste manual do responsável, no celular e na web, em 25/12/2026.
 > Critério: `METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx`, seção 3 (aceite).
 
 ## Resultado
@@ -11,7 +11,7 @@
 | Formulários acessíveis | Cumprido no navegador | Nome em todos os controles, erros em texto, foco visível, uso por teclado (testes E2E de acesso, ambientes e Lançar) |
 | Typecheck e testes iniciais aprovados | Cumprido | `npm run check`: 297 testes unitários; `npm run test:e2e`: 330 cenários; 0 pulados |
 | Nenhuma informação financeira real nas rotas fictícias | Cumprido | `npm run check:secrets` limpo; `src/fixtures/fixtures.test.ts`; selo "Dados fictícios" no cabeçalho |
-| Celular de verdade | **Pendente** | Precisa de um aparelho: ver abaixo |
+| Teste manual da interface no celular e na web | Cumprido | Feito pelo responsável em 25/12/2026: sem problemas (ver abaixo) |
 | Tag `local-01` | **Pendente** | Só depois do merge na `main`, com autorização do responsável |
 
 ## O que foi conferido
@@ -31,14 +31,11 @@
 
 `e2e/aceite-etapa-01.spec.ts` confere esses pontos nas rotas, em 320, 768 e 1024px, para não voltarem.
 
-## Falta conferir em celular real
+## Teste manual do responsável (25/12/2026)
 
-O teste automático simula a largura do celular, não o aparelho. Falta:
-
-- a tela de abertura some sozinha e o login aparece;
-- o teclado do celular não cobre o campo nem o botão;
-- cabeçalho e menu inferior respeitam o recorte da câmera e a barra do sistema;
-- um leitor de tela (TalkBack ou VoiceOver) lê os títulos, campos e abas.
+- A interface foi testada no celular e na web e aprovada, sem problemas relatados. O teste cobre só a interface; as funcionalidades ainda podem mudar nas próximas etapas.
+- A primeira versão é web. O suporte ao aplicativo de celular, que usa o mesmo código, continua no projeto.
+- Não registrado neste teste: uso com leitor de tela (TalkBack ou VoiceOver). Conferir antes da publicação; não é exigido pelo card #20.
 
 ## Observações sem correção aqui
 

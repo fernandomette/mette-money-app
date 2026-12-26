@@ -359,7 +359,7 @@ Domínios `.com.br` são gerenciados pelo **Registro.br** (ou por outro DNS que 
 | Pré-req: GitHub + 2FA + repo público | Concluído (fernandomette/mette-money, gh logado) | URL do repo | — |
 | Separação em dois repositórios | Concluído (14/12/2026): `mette-money-app` (renomeado) e `mette-money-api` (novo), branches `main` e `homolog` protegidas, quadro Kanban único. Publicado na `main` pelos releases app #44 e API #56 | Rulesets, quadro e releases no GitHub | — |
 | 00 | **Concluída** (14/12/2026): Expo Web, Supabase local, GitHub público, verificador de segredos | Setup reproduzível + push | `local-00` |
-| 01 | Em andamento (23/12/2026): cards #8 a #19 e #51 na `homolog`; aceite (#20) conferido no navegador e em revisão ([resultado](ACEITE_ETAPA_01.md)); faltam celular real, release e tag | Navegação e testes base | `local-01` |
+| 01 | Em andamento (25/12/2026): cards #8 a #19 e #51 na `homolog`; aceite (#20) conferido no navegador e no celular, em revisão ([resultado](ACEITE_ETAPA_01.md)); faltam merge, release e tag | Navegação e testes base | `local-01` |
 | 02 | Não iniciada | Gate de segurança | `local-02` |
 | 03 | Não iniciada | Livro consistente | `local-03` |
 | 04 | Não iniciada | Planejamento sem duplicidade | `local-04` |
@@ -370,4 +370,4 @@ Domínios `.com.br` são gerenciados pelo **Registro.br** (ou por outro DNS que 
 | 09 | Não iniciada | Homologação | `v0.1.0-local` |
 
 ### Próximo passo imediato
-1. Fechar a Etapa 01: conferir em celular real, fazer o merge do card #20 e a release para a `main` (tag `local-01` só depois dela).
+1. Fechar a Etapa 01: fazer o merge do card #20 e a release para a `main` (tag `local-01` só depois dela).

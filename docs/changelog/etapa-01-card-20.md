@@ -1,6 +1,6 @@
 ### Etapa 01 — Aceite da interface base (23/12/2026)
 
-- Aceite conferido em 320, 768, 1024 e 1280px; resultado e pendências em `docs/ACEITE_ETAPA_01.md`. Falta o teste em celular real.
+- Aceite conferido em 320, 768, 1024 e 1280px; resultado em `docs/ACEITE_ETAPA_01.md`. Interface testada pelo responsável no celular e na web em 25/12/2026, sem problemas.
 - A página agora se declara em português (`src/app/+html.tsx`), para o leitor de tela pronunciar certo.
 - Telas de acesso, ambientes e `/componentes` têm título na aba do navegador e região principal; ambiente indisponível ganhou título.
 - Endereço inexistente mostra "Página não encontrada" em português, e `/_sitemap` não lista mais as rotas do app.
