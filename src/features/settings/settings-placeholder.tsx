@@ -1,6 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ScreenContainer } from '@/components/shell/screen-container';
 import { useShell } from '@/components/shell/shell-context';
@@ -41,13 +40,6 @@ export function SettingsPlaceholder({ section }: { section: Exclude<SettingsSect
 export function SecurityPlaceholder({ workspaceId }: { workspaceId?: string }) {
   const router = useRouter();
   const { title } = getSettingsSection('security');
-
-  // Dentro da casca quem troca o título do navegador é o ScreenContainer; aqui é a própria tela.
-  useFocusEffect(
-    useCallback(() => {
-      if (Platform.OS === 'web') document.title = `${title} · Mette Money`;
-    }, [title]),
-  );
 
   return (
     <TelaCheia title={title}>

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useDocumentTitle } from '@/hooks/use-document-title';
 import { spacing, textStyles } from '@/theme';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
@@ -9,7 +10,7 @@ import { useThemeColors } from '@/theme/use-theme-colors';
 const larguraMaxima = 480;
 
 export type TelaCheiaProps = {
-  /** Título da tela. É o `h1` para o leitor de tela. */
+  /** Título da tela. É o `h1` para o leitor de tela e o nome na aba do navegador. */
   title: string;
   /** Frase de apoio logo abaixo do título. */
   subtitle?: string;
@@ -23,6 +24,7 @@ export type TelaCheiaProps = {
 export function TelaCheia({ title, subtitle, children }: TelaCheiaProps) {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  useDocumentTitle(title);
 
   return (
     <ScrollView
@@ -31,7 +33,7 @@ export function TelaCheia({ title, subtitle, children }: TelaCheiaProps) {
         styles.content,
         { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl },
       ]}>
-      <View style={styles.column}>
+      <View role="main" style={styles.column}>
         <Text role="heading" aria-level={1} style={[styles.title, { color: colors.text }]}>
           {title}
         </Text>
