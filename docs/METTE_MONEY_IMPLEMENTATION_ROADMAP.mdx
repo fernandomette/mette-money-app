@@ -1,34 +1,34 @@
 ---
 title: Mette Money — Guia de implementação local
-version: '1.2.0'
-updated: '2026-12-14'
+version: '1.3.0'
+updated: '2026-12-28'
 status: Planejamento de desenvolvimento
 ---
 
 # Mette Money — Ordem recomendada de implementação
 
-> Guia operacional complementar a `METTE_MONEY_PROJECT_SPEC.mdx`, versão 1.2.0. O código é dividido em dois repositórios: `mette-money-app` (frontend e documentação) e `mette-money-api` (banco, RLS, RPCs e backend). Tarefas de banco são feitas na API; telas, no app. A especificação define o produto; este arquivo define como construí-lo, em qual ordem e quando considerar cada etapa concluída.
+> Guia operacional complementar a `METTE_MONEY_PROJECT_SPEC.mdx`, versão 1.3.0. O código é dividido em dois repositórios: `mette-money-app` (frontend e documentação) e `mette-money-api` (backend com Drizzle, banco e RLS). Tarefas de banco e de backend são feitas na API; telas, no app. A especificação define o produto; este arquivo define como construí-lo, em qual ordem e quando considerar cada etapa concluída.
 
 export const Stage = ({number,title,children}) => <div style={{border:'1px solid #ccdcd5',borderRadius:12,padding:16,margin:'12px 0',borderLeft:'5px solid #14634d'}}><strong style={{color:'#14634d'}}>ETAPA {number}</strong><h3 style={{margin:'8px 0'}}>{title}</h3>{children}</div>;
 
 ## 1. Estratégia de execução
 
-Nesta fase, tudo deverá funcionar no computador do desenvolvedor: Expo Web, PostgreSQL/Supabase Auth e backend Node.js quando necessário. O GitHub receberá somente código, documentação, migrations e testes fictícios. Não criar projeto Supabase remoto, não conectar Netlify, não configurar DNS, SMTP externo ou domínio. Não habilitar deploy automático. O domínio money.mette.com.br permanece reservado para a etapa futura.
+Nesta fase, tudo deverá funcionar no computador do desenvolvedor: Expo Web, PostgreSQL/Supabase Auth e backend Node.js, por onde passa todo acesso a dados (D33). O GitHub receberá somente código, documentação, migrations e testes fictícios. Não criar projeto Supabase remoto, não conectar Netlify, não configurar DNS, SMTP externo ou domínio. Não habilitar deploy automático. O domínio money.mette.com.br permanece reservado para a etapa futura.
 
 A aplicação continuará sendo online no sentido arquitetural: depende de comunicação com um servidor, mesmo que inicialmente esse servidor esteja na própria máquina. Não desenvolver sincronização offline.
 
 ```mermaid
 flowchart TD
- A[Expo Web local] --> B[API Supabase local com RLS]
- A --> C[Backend Node local quando necessário]
- C --> B
- B --> D[(PostgreSQL local)]
- B --> E[Auth e caixa de e-mail de teste]
+ A[Expo Web local] -->|só login| E[Supabase Auth local e caixa de e-mail de teste]
+ A -->|token do usuário| C[Backend Node local]
+ C -->|confere o login| E
+ C --> B[Drizzle ORM em transação]
+ B -->|usuário app_backend, com RLS| D[(PostgreSQL local)]
  F[Git local] --> G[GitHub somente código]
  D --> H[Backup privado fora do Git]
 ```
 
-**Regra de execução:** uma etapa por vez, com testes, documentação e commit antes de iniciar a próxima. Segurança e livro financeiro vêm antes do dashboard definitivo. Não substituir as regras aprovadas D01–D32 por conveniência técnica.
+**Regra de execução:** uma etapa por vez, com testes, documentação e commit antes de iniciar a próxima. Segurança e livro financeiro vêm antes do dashboard definitivo. Não substituir as regras aprovadas D01–D35 por conveniência técnica.
 
 | Ordem | Entrega | Dependência | Marco Git sugerido |
 |---|---|---|---|
@@ -175,17 +175,31 @@ Substituir o placeholder pela URL real apenas no terminal. Se `origin` já exist
 
 <Stage number="02" title="Identidade, ambientes, Master e dispositivos">Resultado: dois ambientes fictícios isolados, com login real local e controle de acesso verificável.</Stage>
 
+### Ordem dos cards
+
+Atualizada em 28/12/2026, com as decisões D33 a D35. Na `mette-money-api`:
+
+| Ordem | Card | Entrega | Situação em 28/12/2026 |
+|---|---|---|---|
+| 1 | #61, #2, #3 e #4 | CI; perfis; ambientes, membros e convites; dispositivos e eventos de segurança | Na `homolog` |
+| 2 | #73 | Backend local com Drizzle e usuário restrito `app_backend` (D33, D34) | A fazer |
+| 3 | #74 | Exclusão lógica, autoria e auditoria (D35) | A fazer, depende do #73 |
+| 4 | #5 | RLS default deny e chaves compostas por ambiente | A fazer, depende do #73 e do #74 |
+| 5 | #6, #8, #9 e #10 | Cadastro por convite, código por e-mail, prova do dispositivo aprovado e gate | A fazer, nesta ordem |
+
+Os cards #73 e #74 vêm antes do #5 porque as regras de RLS são escritas para o usuário do backend e já consideram as linhas apagadas.
+
 ### Ordem interna
 
-0. Antes das migrations, configurar o CI do `mette-money-api`: em todo PR, subir o Supabase local dentro do GitHub Actions, aplicar as migrations do zero (`supabase db reset`), rodar os testes de banco/RLS (`supabase test db`, pgTAP) e os testes de integração em Vitest que chamam a API local como o app chamaria (sessões de usuários fictícios via `supabase-js`), com o check obrigatório nos rulesets. O gate abaixo depende desses testes rodarem em todo PR.
-1. Criar migrations de perfis, status global, `workspaces`, `workspace_members`, convites, autorizações de criação, dispositivos e eventos de segurança, seguindo a seção 7 da especificação.
+0. Antes das migrations, configurar o CI do `mette-money-api`: em todo PR, subir o Supabase local dentro do GitHub Actions, aplicar as migrations do zero (`supabase db reset`), rodar os testes de banco/RLS (`supabase test db`, pgTAP) e os testes de integração em Vitest, com login de usuários fictícios via `supabase-js`. A partir do card #73, os testes chamam as rotas do backend, como o app fará, e provam que a chamada direta às tabelas é negada. Tudo com o check obrigatório nos rulesets. O gate abaixo depende desses testes rodarem em todo PR.
+1. Criar migrations de perfis, status global, `workspaces`, `workspace_members`, convites, autorizações de criação, dispositivos e eventos de segurança, seguindo a seção 7 da especificação. Essas migrations, já aplicadas, não mudam: as próximas são geradas pelo Drizzle Kit a partir das tabelas em TypeScript (D34), e as colunas de exclusão lógica e autoria entram por migration nova (D35).
 2. Separar `is_admin` em registro protegido, default false, sem escrita pela API comum. Provisionamento Master apenas por acesso administrativo autorizado ao banco; procedimento privado fora deste documento. Não expor lista global a membros.
-3. Ativar RLS default deny; validar usuário, vínculo, ambiente ativo e autorização da sessão. Usar constraints compostas para impedir relações cruzadas. Aplicar proteção às funções, views, arquivos e canais de atualização.
-4. Implementar login e cadastro somente mediante convite, aceitação única vinculada a e-mail, criação de ambiente mediante autorização e seleção obrigatória quando houver múltiplos ambientes.
+3. Ativar RLS default deny, com regras para o usuário `app_backend`; `anon` e `authenticated` seguem sem acesso às tabelas. Validar usuário, vínculo, ambiente ativo e autorização da sessão. Usar constraints compostas para impedir relações cruzadas. Aplicar proteção às funções, views, arquivos e canais de atualização.
+4. Implementar login e cadastro somente mediante convite, pelo backend e em transação do Drizzle (a função `private.aceitar_convite` é substituída aqui), aceitação única vinculada a e-mail, criação de ambiente mediante autorização e seleção obrigatória quando houver múltiplos ambientes.
 5. Implementar e-mail de código para novos navegadores usando caixa de e-mail local. Desafio com validade, tentativas limitadas, uso único e proteção contra replay. Não registrar código ou token em logs.
-6. Fazer prova técnica de vinculação da aprovação à sessão autenticada. Se RLS não conseguir verificar a autorização com segurança, bloquear acesso financeiro direto e usar backend intermediário obrigatório. Não liberar uma API apenas porque a tela de verificação funciona.
+6. Fazer prova técnica de vinculação da aprovação à sessão autenticada. A escolha entre RLS e backend foi resolvida por D33: o acesso direto fica bloqueado, o backend confere sessão e dispositivo em toda chamada e o RLS confere de novo. Não liberar uma API apenas porque a tela de verificação funciona.
 7. Implementar gerenciamento de sessões, revogação, troca de ambiente com limpeza de cache, recuperação de conta e painel Master de metadados/status. Master não lê dados financeiros automaticamente.
-8. Implementar auditoria administrativa e testes de inativação com sessão aberta; reativação não restaura sessões revogadas.
+8. Implementar auditoria administrativa, sobre a tabela `audit_logs` do card #74, e testes de inativação com sessão aberta; reativação não restaura sessões revogadas.
 
 ### Gate de segurança obrigatório
 
@@ -198,9 +212,9 @@ Não avançar se esse gate falhar. Commit `feat: enforce authentication and tena
 <Stage number="03" title="Construir o livro de movimentos">Resultado: saldos reais calculados a partir de registros, e não de campos sobrescritos.</Stage>
 
 1. Criar instituições, titulares, contas individuais/compartilhadas, categorias e moedas BRL/USD/EUR. Definir flags de inclusão no disponível.
-2. Criar transações, partidas, transferências, auditoria e controle de versão. Usar inteiros em unidades mínimas e cotações decimais exatas; não converter bigint em Number sem validar faixa.
+2. Criar transações, partidas, transferências e controle de versão, com as colunas de autoria e a auditoria por gatilho de D35. Usar inteiros em unidades mínimas e cotações decimais exatas; não converter bigint em Number sem validar faixa.
 3. Criar saldo inicial como movimento de abertura, sem contabilizá-lo como receita comum.
-4. Implementar entrada, saída, transferência e estorno por operações transacionais. Aplicar idempotência e autorização no servidor, constraints de moeda e ambiente, rollback e controle de concorrência.
+4. Implementar entrada, saída, transferência e estorno em transações do Drizzle no backend (D34), sempre com trava dos registros envolvidos, idempotência (chave + hash do conteúdo), conferência de `expected_version` e teste de concorrência. Autorização no servidor, constraints de moeda e ambiente no banco e rollback integral.
 5. Criar telas de cadastro, lista de contas, saldo inicial, lançamento simples e histórico. Permitir negativo com alerta.
 6. Implementar consulta de saldos por conta e data. Sem cartões ou recorrências ainda.
 
@@ -267,7 +281,7 @@ Não avançar se esse gate falhar. Commit `feat: enforce authentication and tena
 1. Escolher biblioteca XLSX mantida e compatível com a plataforma. Exportar snapshot consistente, manifesto versionado, IDs como texto, valores exatos, relações e resumo legível conforme seção 9 da especificação.
 2. Permitir exportação por todos os membros ativos do ambiente. Excluir credenciais, tokens, Master, autorização de dispositivos e dados de outros ambientes.
 3. Validar planilha importada como dado não confiável: tamanho, estrutura, fórmulas, tipos, referências, moedas, checksums e duplicidades. Neutralizar formula injection. Não executar fórmulas.
-4. Implementar dry-run e preview; restaurar em novo ambiente autorizado, mesclar com revisão de conflitos, substituir com confirmação explícita. Restringir restauração a administrador/proprietário; exigir backup prévio e autorização recente.
+4. Implementar dry-run e preview; restaurar em novo ambiente autorizado, mesclar com revisão de conflitos, substituir com confirmação explícita e exclusão lógica dos dados substituídos (D35). Restringir restauração a administrador/proprietário; exigir backup prévio e autorização recente.
 5. Executar restauração transacional, remapear relações e conferir todos os saldos, faturas e alocações. Não restaurar credenciais nem elevar privilégios.
 6. Criar tela Dados e backups, status, histórico, instrução sobre arquivo XLSX não criptografado e aviso de privacidade.
 7. Documentar backup técnico do PostgreSQL e recuperação de identidade separadamente. Testar restauração em instância descartável. Guardar backups cifrados fora do Git.
@@ -280,7 +294,7 @@ Não avançar se esse gate falhar. Commit `feat: enforce authentication and tena
 
 - Executar todos os testes T01–T32, incluindo testes unitários, integração PostgreSQL, concorrência, E2E mobile/desktop e restauração.
 - Realizar build web local com `npx expo export --platform web`; servir o build localmente e testar atualização de página e rotas protegidas. Não executar comando de deploy.
-- Revisar dependências, secrets, logs, RLS, RPC, autenticação e caches. Confirmar que não há segredos no bundle nem dados reais no histórico Git.
+- Revisar dependências, secrets, logs, RLS, permissões do `app_backend`, transações do backend, bloqueio de `DELETE`, autenticação e caches. Confirmar que não há segredos no bundle nem dados reais no histórico Git.
 - Recriar ambiente de testes vazio a partir das migrations e seed fictício. Fazer teste de recuperação em banco descartável.
 - Revisar acessibilidade, tamanhos de tela, teclado e estados de erro/conexão. Para teste no celular real, usar rede privada controlada com firewall; localhost no celular é o próprio celular. Não expor Studio, banco ou credenciais e não utilizar túnel público. Preferir primeiro a emulação no navegador.
 - Atualizar especificação, changelog, instruções e decisões pendentes. Criar tag `v0.1.0-local` somente depois da aprovação.
@@ -317,16 +331,15 @@ npm test
 npm run db:test
 ```
 
-Para criar migrations (no `mette-money-api`):
+Para criar migrations (no `mette-money-api`), a partir do card #73: alterar a tabela descrita em TypeScript, gerar o SQL com o Drizzle Kit em `supabase/migrations`, revisar o arquivo e aplicar com a Supabase CLI. Gatilhos, permissões e funções entram em migration vazia criada pelo Drizzle Kit, com SQL escrito à mão (D34). O comando de geração será registrado no README da API pelo card #73. Para aplicar:
 
 ```bash
-npx supabase migration new nome_descritivo
 npx supabase migration up --local
 ```
 
 Revisar a migration antes de aplicar; não alterar migration já compartilhada, criar nova correção. Confirmar a sintaxe na versão fixada da CLI. `npx supabase db reset` é destrutivo: usar somente em banco local descartável com fixtures, nunca em banco com dados reais sem backup e autorização. Não executar `supabase link`, `db push` ou comandos de deploy nesta fase.
 
-Para operações de backend necessárias, manter regras em módulos TypeScript testáveis e usar adaptador Node local; quando apropriado, instalar Netlify CLI como dependência de desenvolvimento e configurar `netlify dev` em modo local, sem vincular site remoto. Escolher uma única origem local para cookies/sessões e testar as proteções. Não introduzir um servidor separado permanente sem necessidade.
+No backend, manter regras em módulos TypeScript testáveis e usar adaptador Node local; quando apropriado, instalar Netlify CLI como dependência de desenvolvimento e configurar `netlify dev` em modo local, sem vincular site remoto. Escolher uma única origem local para cookies/sessões e testar as proteções. Não introduzir um servidor separado permanente sem necessidade.
 
 ### Fluxo Git por tarefa
 
@@ -375,7 +388,7 @@ Copiar este texto para a ferramenta de desenvolvimento que tiver acesso à pasta
 Você é responsável pela implementação do Mette Money.
 Leia integralmente docs/METTE_MONEY_PROJECT_SPEC.mdx e
  docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx (ou os arquivos equivalentes
-na pasta inicial). Preserve as decisões D01–D32.
+na pasta inicial). Preserve as decisões D01–D35.
 
 Execute exclusivamente a etapa 00 neste primeiro ciclo.
 Inspecione o diretório e as ferramentas já instaladas antes de criar arquivos.
@@ -396,7 +409,7 @@ Para cada etapa seguinte, substituir somente o número e objetivo, informar o co
 
 ## 15. Publicação futura — não executar agora
 
-Quando houver autorização: separar ambientes dev/test/prod, verificar limites e termos dos provedores, criar Supabase remoto, configurar SMTP, HTTPS, Netlify e domínio, revisar políticas de privacidade e licença, validar migração e recuperação. Nenhum dado local deve ser enviado automaticamente. A escolha final da arquitetura híbrida depende do gate de autorização de dispositivos da etapa 02.
+Quando houver autorização: separar ambientes dev/test/prod, verificar limites e termos dos provedores, criar Supabase remoto, configurar SMTP, HTTPS, Netlify e domínio, revisar políticas de privacidade e licença, validar migração e recuperação. Nenhum dado local deve ser enviado automaticamente. A arquitetura já está decidida (D33: todo acesso a dados pelo backend); a publicação ainda depende do gate de autorização de dispositivos da etapa 02. Cadastrar a senha do `app_backend` só como segredo do servidor e decidir a exclusão definitiva a pedido da pessoa (LGPD), em aberto em D35.
 
 ## 15.1 Etapa 11 — Inteligência artificial (fase futura, não executar agora)
 
@@ -408,9 +421,9 @@ Quando houver autorização: separar ambientes dev/test/prod, verificar limites 
 
 1. **Fundação:** chave do provedor apenas em segredo do backend; adaptador de LLM em `src/services`; consentimento por ambiente e por usuário (IA01–IA03); tabela `ai_drafts` com RLS; logs de metadados e limites de uso (IA09, IA10).
 2. **A3 — Sugestão de categoria:** baseada no histórico do ambiente; aceitar/corrigir. Menor risco, valida a arquitetura.
-3. **A1 — Lançamento em linguagem natural:** ferramentas `propose_*` que reutilizam RPCs e schemas; rascunho → revisão → confirmação; perguntas em caso de ambiguidade.
+3. **A1 — Lançamento em linguagem natural:** ferramentas `propose_*` que reutilizam as operações transacionais do backend e os schemas; rascunho → revisão → confirmação; perguntas em caso de ambiguidade.
 4. **A5 — Perguntas sobre as finanças:** ferramentas de consulta determinísticas (SQL) para números; `pgvector` + RAG apenas para localizar contexto textual; respostas citam período e base.
-5. **A2 — Comprovantes e faturas:** upload com RLS, limites de tipo/tamanho, extração para rascunho, deduplicação contra compras existentes, política de retenção.
+5. **A2 — Comprovantes e faturas:** upload pelo backend, com RLS, limites de tipo/tamanho, extração para rascunho, deduplicação contra compras existentes, política de retenção.
 6. **A4 — Assistente de conciliação:** explicações e propostas de vínculo; nunca finaliza nem confirma transferência.
 7. **A6 — Servidor MCP:** OAuth com Supabase Auth, sessão/dispositivo aprovados, escopos `read`/`draft`, seleção de ambiente, revogação na tela de segurança, limites e auditoria.
 

@@ -17,4 +17,4 @@ Nenhum dado real, credencial ou chave deve existir neste repositório; se encont
 - Repositório público com verificação automática de segredos em todo commit e push (`scripts/check-secrets.mjs`, `.githooks/`).
 - Chaves e senhas apenas em `.env` (ignorado) ou nos painéis das plataformas.
 - Dados de exemplo somente fictícios.
-- Segurança baseada em controles verificáveis (RLS, autorização no servidor, testes de isolamento), não em ocultar o código.
+- Segurança baseada em controles verificáveis (autorização no servidor, RLS como segunda barreira, testes de isolamento), não em ocultar o código.

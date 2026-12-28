@@ -7,9 +7,12 @@ Controle financeiro familiar — simples como uma planilha e consistente como um
 | Repositório | Conteúdo |
 |---|---|
 | **mette-money-app** (este) | Frontend Expo (web e futuro celular) e documentação principal |
-| [mette-money-api](https://github.com/fernandomette/mette-money-api) | Banco de dados (Supabase/PostgreSQL), regras RLS, RPCs e backend |
+| [mette-money-api](https://github.com/fernandomette/mette-money-api) | Backend Node com Drizzle, banco de dados (Supabase/PostgreSQL) e regras RLS |
 
 O app consome a API por HTTPS com o token do usuário e valida as respostas com Zod. Cada repositório é publicado de forma independente.
+
+**Caminho dos dados (decisão D33):** app -> backend Node -> Drizzle ORM -> PostgreSQL. O app não acessa tabelas; o `supabase-js` fica só para o login. O backend entra no card [mette-money-api#73](https://github.com/fernandomette/mette-money-api/issues/73); até lá, o app usa só dados fictícios.
+
 > Especificação: [docs/METTE_MONEY_PROJECT_SPEC.mdx](docs/METTE_MONEY_PROJECT_SPEC.mdx) · Roadmap: [docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx](docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx) · Plano: [docs/PLANO_DE_EXECUCAO.md](docs/PLANO_DE_EXECUCAO.md)
 
 ## Pré-requisitos
@@ -95,7 +98,7 @@ O `.env` é o único arquivo de configuração local, organizado por seções. �
 
 A API fica no repositório [mette-money-api](https://github.com/fernandomette/mette-money-api). Siga o README de lá (clonar ao lado deste projeto, `npm ci`, `npm run db:start`).
 
-O comando `npm run db:status`, executado **na pasta da API**, mostra a URL da API e a *publishable key*: copie as duas para o `.env` **deste** projeto. **Nunca** coloque a *secret key* aqui nem em variáveis `EXPO_PUBLIC_*`.
+O comando `npm run db:status`, executado **na pasta da API**, mostra a URL da API e a *publishable key*: copie as duas para o `.env` **deste** projeto. **Nunca** coloque a *secret key* nem a senha do banco aqui ou em variáveis `EXPO_PUBLIC_*`.
 
 > **Etapa 01:** o app ainda usa só dados fictícios (`EXPO_PUBLIC_BACKEND=fixtures`, o padrão) e abre sem `.env` e sem a API rodando. A API local passa a ser usada na Etapa 02 (`EXPO_PUBLIC_BACKEND=supabase`).
 
@@ -220,7 +223,7 @@ Proteções automáticas (após `git config core.hooksPath .githooks`):
 
 - Vai para o Git: código, migrations, testes, documentação e seed **fictício**.
 - **Nunca** vai para o Git: `.env`, chaves, tokens, senhas, backups, planilhas `.xlsx`, dumps de banco, dados financeiros reais. Ver `.gitignore`.
-- `EXPO_PUBLIC_*` é público no bundle do navegador — nenhuma chave privilegiada ali.
+- `EXPO_PUBLIC_*` é público no bundle do navegador — nenhuma chave privilegiada nem senha do banco ali.
 - Se um segredo for enviado por engano: **revogue/troque a chave imediatamente**. Apagar o arquivo em um commit novo não remove do histórico.
 - Não executar deploy nesta fase.
 - **GitHub não é backup do banco de dados.**
@@ -232,7 +235,7 @@ src/app/            rotas (telas) Expo Router
 src/components/     UI compartilhada
 src/features/       módulos de produto
 src/domain/         regras puras e dinheiro exato (sem React, Expo ou Supabase)
-src/services/       adaptadores (sessão, backend, arquivos), cliente Supabase e TanStack Query
+src/services/       adaptadores (sessão, backend, arquivos), cliente Supabase (só login) e TanStack Query
 src/state/          estado de interface (Zustand)
 src/schemas/        validação (zod)
 src/theme/          design tokens
@@ -248,7 +251,7 @@ docs/               especificação, roadmap, plano e changelog
 |---|---|---|
 | `src/domain/` | Regras puras, testadas no Node sem interface. O lint barra React, Expo, Supabase, TanStack e Zustand aqui | `decideWorkspaceEntry`, `AppError`, `Period`, `Money` |
 | `src/schemas/` | Zod: valida toda resposta da API (e das fixtures) antes de chegar à tela | `membershipListSchema` |
-| `src/services/` | Adaptadores com contrato (`SessionAdapter`, `BackendAdapter`, `FileAdapter`). Hoje: fixtures em memória; Etapa 02: Supabase | `useServices()` |
+| `src/services/` | Adaptadores com contrato (`SessionAdapter`, `BackendAdapter`, `FileAdapter`). Hoje: fixtures em memória; Etapa 02: Supabase só para o login e backend da API para os dados (D33) | `useServices()` |
 | TanStack Query (`src/services/query`) | Dados **remotos** em cache, por tela | `useSession()`, `useWorkspaces()`, `useSignOut()` |
 | Zustand (`src/state`) | Só estado **de interface**: ambiente escolhido, mês em foco, menu recolhido. Nunca token, sessão, lista da API ou dinheiro | `useUiStore` |
 
