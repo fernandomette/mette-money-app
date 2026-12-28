@@ -12,7 +12,7 @@
 | Typecheck e testes iniciais aprovados | Cumprido | `npm run check`: 297 testes unitários; `npm run test:e2e`: 330 cenários; 0 pulados |
 | Nenhuma informação financeira real nas rotas fictícias | Cumprido | `npm run check:secrets` limpo; `src/fixtures/fixtures.test.ts`; selo "Dados fictícios" no cabeçalho |
 | Teste manual da interface no celular e na web | Cumprido | Feito pelo responsável em 25/12/2026: sem problemas (ver abaixo) |
-| Tag `local-01` | **Pendente** | Só depois do merge na `main`, com autorização do responsável |
+| Tag `local-01` | Cumprido | Criada depois da release para a `main`, de 25/12/2026 (app #79) |
 
 ## O que foi conferido
 
