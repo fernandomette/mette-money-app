@@ -7,7 +7,7 @@ Controle financeiro familiar — simples como uma planilha e consistente como um
 | Repositório | Conteúdo |
 |---|---|
 | **mette-money-app** (este) | Frontend Expo (web e futuro celular) e documentação principal |
-| [mette-money-api](https://github.com/fernandomette/mette-money-api) | Backend Node com Drizzle, banco de dados (Supabase/PostgreSQL) e regras RLS |
+| [mette-money-api](https://github.com/fernandomette/mette-money-api) | Backend Node com Drizzle, banco de dados (Supabase/PostgreSQL) e regras de acesso |
 
 O app consome a API por HTTPS com o token do usuário e valida as respostas com Zod. Cada repositório é publicado de forma independente.
 

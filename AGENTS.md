@@ -1,8 +1,8 @@
 # Mette Money — instruções para agentes
 
-Leia integralmente `docs/METTE_MONEY_PROJECT_SPEC.mdx` e `docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx` antes de implementar. Preserve as decisões D01–D37.
+Leia integralmente `docs/METTE_MONEY_PROJECT_SPEC.mdx` e `docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx` antes de implementar. Preserve as decisões D01-D38. O jeito de trabalhar e as regras do responsável estão no `CLAUDE.md`.
 
-Este repositório é o **frontend** (`mette-money-app`). Backend (Drizzle), banco e RLS ficam em `fernandomette/mette-money-api`, com as mesmas regras. O app consome a API por HTTPS e valida toda resposta com Zod; nunca usa chave privilegiada nem senha do banco.
+Este repositório é o **frontend** (`mette-money-app`). Backend (Drizzle), regras de acesso e banco ficam em `fernandomette/mette-money-api`, com as mesmas regras. O app consome a API por HTTPS e valida toda resposta com Zod; nunca usa chave privilegiada nem senha do banco.
 
 ## Regras do projeto
 
@@ -11,6 +11,7 @@ Este repositório é o **frontend** (`mette-money-app`). Backend (Drizzle), banc
 - Somente dados fictícios. Nunca credenciais, tokens ou dados financeiros reais no repositório, em seeds, logs ou testes.
 - Dinheiro em inteiros de unidades mínimas (centavos); nunca ponto flutuante. Cotações com decimal exato.
 - Todo acesso a dados segue app -> backend Node -> Drizzle -> PostgreSQL (D33). O app **nunca** lê nem grava tabela direto (`supabase.from`, `supabase.rpc`); `supabase-js` serve só para o login.
+- As regras (permissão, papel, autoria, auditoria) ficam no código do backend, não no banco (D38). O app nunca é a barreira de segurança: só mostra o que o backend liberou.
 - Operações financeiras críticas são transações do Drizzle no backend, na API (D34), com trava, idempotência e `expected_version`. O app envia a chave de idempotência e a versão que leu, e trata o 409.
 - Apagar é exclusão lógica (D35): o app pede ao backend, e o registro some das telas. `status = 'inativo'` é pausado, não apagado. O app não envia o autor da mudança: ele vem do login.
 - Toda resposta da API é validada com Zod antes de chegar à tela; formato inesperado vira estado de erro, nunca valor exibido.

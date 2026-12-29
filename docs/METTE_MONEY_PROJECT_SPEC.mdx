@@ -1,8 +1,8 @@
 ---
 title: Mette Money — Especificação do produto
-version: '1.4.0'
+version: '1.5.0'
 status: Planejamento aprovado com decisões técnicas propostas
-updated: '2026-12-28'
+updated: '2026-12-29'
 ---
 
 # Mette Money
@@ -64,8 +64,11 @@ Objetivo: planejar receitas e despesas, registrar movimentos reais, administrar 
 | D35 | Nenhum hard delete: exclusão lógica, autoria em toda linha e auditoria em `audit_logs` |
 | D36 | Usuário -> várias companhias -> vários ambientes; o papel (administrador ou membro) é da companhia; o Master gerencia tudo sem ver dados financeiros |
 | D37 | Aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho, remover aparelho e restaurar backup |
+| D38 | Regras no código do backend, não no banco: sem gatilhos, funções SQL nem RLS. O banco guarda dados e estrutura. Substitui parte de D33, D34 e D35 |
 
 ### Detalhes de D33 a D35 (aprovadas em 28/12/2026)
+
+> **Alteradas em parte por D38 (29/12/2026).** Onde este trecho cita RLS, gatilhos, funções SQL ou segunda barreira no banco, vale D38. O texto fica como registro.
 
 As três decisões são técnicas e não mudam nenhuma regra financeira de D01 a D32. **Situação em 28/12/2026:** a base está na `homolog` da API, pelos cards `mette-money-api#73` (backend com Drizzle e usuário restrito), `mette-money-api#74` (exclusão lógica, autoria e auditoria) e `mette-money-api#5` (RLS entre ambientes).
 
@@ -145,6 +148,37 @@ Exemplo fictício:
 | Ações sensíveis exigiam autenticação recente | Código por e-mail em quatro momentos; restaurar backup e trocar a senha pedem também a senha (D37) |
 | Validade do aparelho não definida | Aparelho sem prazo e login de 30 dias (D37) |
 
+### Detalhes de D38 (aprovada em 29/12/2026)
+
+Decisão técnica, a pedido do responsável, para o projeto ter um lugar só com as regras. Não muda nenhuma regra financeira nem o que D35, D36 e D37 garantem a quem usa: muda onde a regra é executada. **Situação:** aprovada, ainda não implementada. O código da `homolog` da API ainda usa gatilhos, funções e RLS, que saem em um PR de base, com migration nova, antes do merge do card `mette-money-api#79`.
+
+| Fica no banco | Vai para o código do backend |
+|---|---|
+| Tabelas, colunas, chaves, índices e únicos | Permissões, papéis e regras do Master |
+| Campo obrigatório, valor padrão e validação simples | Filtro por companhia e ambiente |
+| Usuário `app_backend`, com permissões mínimas e sem `DELETE` | Autoria, datas, exclusão lógica e auditoria |
+| `anon` e `authenticated` sem acesso às tabelas | Convites, aparelhos, sessões e situação do ambiente |
+
+- O backend tem três partes: a rota confere o login e valida a entrada; a regra decide; o repositório é o único que usa o Drizzle.
+- O repositório exige saber quem age e em qual companhia e ambiente. Ele aplica o filtro, esconde o que foi apagado, preenche autor e datas e grava a auditoria na mesma transação.
+- As tabelas são descritas no Drizzle, que gera as migrations. SQL à mão só para permissões do `app_backend` e para retirar as regras antigas.
+- Supabase Auth continua só para o login. Papel e acesso ficam nas tabelas do projeto. Firebase não é usado.
+
+**Riscos aceitos e como são reduzidos**
+
+| Risco | Como é reduzido |
+|---|---|
+| Sem RLS, uma consulta sem filtro mostraria dados de outra companhia | Acesso só pelo repositório, que sempre filtra; teste que recusa uso do Drizzle fora dele; testes de acesso cruzado obrigatórios |
+| Mudança feita direto no banco não gera autor nem auditoria | Dado só muda pelo backend; `app_backend` não tem `DELETE` nem altera `audit_logs` |
+
+**O que foi substituído**
+
+| Como era até a versão 1.4.0 | Agora |
+|---|---|
+| RLS como segunda barreira (D33) | Permissão e filtro só no backend |
+| Gatilhos, funções e RLS como última defesa (D34) | Só chaves, únicos e validações simples |
+| Autoria e auditoria por gatilho; gatilho que recusa `DELETE` (D35) | Feitas pelo repositório; `DELETE` barrado por falta de permissão |
+
 ## 2. Arquitetura
 
 Proposta técnica: Expo + React Native Web + TypeScript, Expo Router, TanStack Query, Zustand para estado local, Zod para validação, PostgreSQL/Supabase Auth, Netlify para web e Functions Node.js, GitHub para versionamento, testes Vitest e integração PostgreSQL. Todo acesso a dados passa pelo backend Node.js serverless (Netlify Functions), que usa o Drizzle ORM para falar com o PostgreSQL (D33). No app, o Supabase Client com chave publicável serve só para o login (Supabase Auth). Operações financeiras críticas são transações do Drizzle no backend (D34). O mesmo backend cuida de convites, verificação de dispositivo, exportação/restauração e e-mail. Sem servidor dedicado inicialmente. Verificar limites e termos vigentes antes de publicar; custo zero é objetivo, não garantia.
@@ -156,7 +190,7 @@ flowchart TD
  W -->|token do usuário| F[Backend Node / Netlify Functions]
  F -->|confere o login| A
  F --> D[Drizzle ORM em transação]
- D -->|usuário app_backend, com RLS| DB[(PostgreSQL)]
+ D -->|usuário app_backend| DB[(PostgreSQL)]
  F --> E[SMTP transacional]
  DB --> B[Backup autorizado]
 ```
@@ -168,7 +202,7 @@ O projeto é dividido em dois repositórios públicos, publicados de forma indep
 | Repositório | Conteúdo | Publicação |
 |---|---|---|
 | `mette-money-app` | Frontend Expo (web e futuro nativo), regras puras de interface, esquemas Zod e a documentação principal (esta especificação, roadmap, plano) | Netlify (site) |
-| `mette-money-api` | Backend Node (functions) com Drizzle, tabelas em TypeScript, migrations PostgreSQL, RLS, testes do banco e seed fictício | Supabase (banco) e functions |
+| `mette-money-api` | Backend Node (functions) com Drizzle, tabelas em TypeScript, regras de acesso, migrations PostgreSQL, testes do banco e seed fictício | Supabase (banco) e functions |
 
 O frontend consome o backend por HTTPS com o token do usuário e valida toda resposta com Zod; não acessa tabelas (D33) nem recebe tipos gerados do banco. Regra de compatibilidade: a API nunca remove nem renomeia rota, parâmetro ou campo de resposta usado pelo frontend, nem tabela ou coluna de que essas respostas dependem; mudanças são aditivas e remoções ocorrem em duas publicações (o frontend deixa de usar, depois a API remove). Cada repositório tem as branches permanentes `main` (produção) e `homolog` (homologação), ambas protegidas e alteradas somente por Pull Request revisado.
 
@@ -182,7 +216,7 @@ Código compartilhado: regras puras, tipos, esquemas, serviços e componentes. A
 2. Login: autenticar, conferir status global, verificar dispositivo/sessão; somente então listar os vínculos ativos. Mais de uma companhia: escolher a companhia. Depois, mais de um ambiente: escolher o ambiente. Com uma opção só, entrada direta. Membro sem ambiente ativo é barrado; administrador entra mesmo sem ambiente, para criar o primeiro. Usuário inativo é barrado em toda chamada e deslogado. Troca de companhia ou ambiente sem logout. O login vale 30 dias (D37).
 3. Convites: do administrador, para a própria companhia, com o papel e, para membro, os ambientes liberados; do Master, para criar uma companhia, um convite por companhia. Só o e-mail é obrigatório. Token aleatório, expirável, uso único, vinculado ao e-mail normalizado, aceitação atômica. Revogação administrativa. Não permitir cadastro público irrestrito.
 4. Dispositivo: navegador/instalação, não hardware permanente; credencial aleatória protegida, armazenar hash no servidor, vincular sessão e usuário. O aparelho é registrado uma vez, sem prazo, até ser removido; quem vence é o login, em 30 dias (D37). Novo navegador, limpeza de cookies ou remoção do aparelho exige código novamente. O código também é pedido para trocar a senha, para remover aparelho e para restaurar backup, e em nenhuma outra escrita. Código de e-mail é camada adicional, não MFA forte independente. Proteger contra tentativas repetidas, replay, enumeração e abuso de envio; expiração curta e limites configuráveis privados. Não confiar em fingerprint ou flag no frontend.
-5. A autorização de dispositivo deve ser aplicada em toda leitura e escrita protegida, inclusive em tentativa de acesso direto ao banco. Decidido em D33: o acesso direto às tabelas fica bloqueado; em toda chamada o backend confere se a sessão e o dispositivo estão aprovados, e o RLS confere de novo no banco. `user_id` e `session_id` saem do mesmo token e são conferidos juntos. A prova é o card `mette-money-api#9`. Não lançar até teste provar que uma sessão Supabase sem aprovação de dispositivo não consegue ler dados. Cookie seguro HttpOnly/Secure/SameSite onde aplicável; proteção CSRF; revalidar sessão e revogação. Não expor tokens por URL ou logs.
+5. A autorização de dispositivo deve ser aplicada em toda leitura e escrita protegida, inclusive em tentativa de acesso direto ao banco. Decidido em D33: o acesso direto às tabelas fica bloqueado; em toda chamada o backend confere se a sessão e o dispositivo estão aprovados (D38). `user_id` e `session_id` saem do mesmo token e são conferidos juntos. A prova é o card `mette-money-api#9`. Não lançar até teste provar que uma sessão Supabase sem aprovação de dispositivo não consegue ler dados. Cookie seguro HttpOnly/Secure/SameSite onde aplicável; proteção CSRF; revalidar sessão e revogação. Não expor tokens por URL ou logs.
 6. Troca de senha: senha atual e código por e-mail (D37). Recuperação de senha esquecida: e-mail verificado, invalidar sessões conforme política; não reativar usuário inativo por redefinição de senha. Tela de dispositivos, revogação individual e demais sessões. Sair da conta ou revogar encerra a linha da sessão, sem apagá-la (D35). Master preferencialmente TOTP adicional (proposta, não substitui decisão D23 para membros).
 
 ### Permissões
@@ -209,9 +243,9 @@ O papel é da companhia (D36). A coluna do Master vale para o painel; nas compan
 
 ### Isolamento e acesso ao banco
 
-O caminho é único: app -> backend -> Drizzle -> PostgreSQL (D33). O backend é a primeira barreira: confere o login, a sessão aprovada, o papel na companhia e o acesso ao ambiente. O banco é a segunda: o backend conecta como `app_backend`, que não é dono das tabelas nem ignora RLS, e as regras valem para ele. `anon` e `authenticated` não têm acesso às tabelas.
+O caminho é único: app -> backend -> Drizzle -> PostgreSQL (D33). O backend é a barreira (D38): confere o login, a sessão aprovada, o papel na companhia e o acesso ao ambiente, e todo acesso passa pelo repositório, que aplica o filtro. O backend conecta como `app_backend`, que não é dono das tabelas e tem só as permissões necessárias. `anon` e `authenticated` não têm acesso às tabelas.
 
-Um projeto PostgreSQL, UUID de ambiente em toda entidade financeira. RLS default deny para leitura/escrita, validar associação ativa, status do usuário, da companhia e do ambiente e sessão aprovada. O administrador alcança todos os ambientes da própria companhia; o membro, só os liberados (D36). Chaves estrangeiras compostas (workspace_id,id) evitam relações cruzadas. RLS também em views, arquivos, exportações, funções e canais de atualização. Views devem respeitar identidade do solicitante; funções privilegiadas com escopo mínimo, autorização explícita e grants restritos. Nunca confiar no workspace_id enviado sem validação. Master não usa chave administrativa no cliente. Linha com `deleted_at` preenchido não aparece nas consultas comuns. Testes de acesso cruzado obrigatórios, inclusive com consulta sem filtro e com chamada direta às tabelas.
+Um projeto PostgreSQL, UUID de ambiente em toda entidade financeira. Sem autorização explícita, o backend nega leitura e escrita: validar associação ativa, status do usuário, da companhia e do ambiente e sessão aprovada. O administrador alcança todos os ambientes da própria companhia; o membro, só os liberados (D36). Chaves estrangeiras compostas (workspace_id,id) evitam relações cruzadas. A mesma conferência vale para arquivos, exportações e canais de atualização. Nunca confiar no workspace_id enviado sem validação. Master não usa chave administrativa no cliente. Linha com `deleted_at` preenchido não aparece nas consultas comuns. Testes de acesso cruzado obrigatórios, inclusive com ambiente de outra companhia no pedido e com chamada direta às tabelas.
 
 ### Operação segura e repositório público
 
@@ -303,7 +337,7 @@ Todas as entidades financeiras incluem workspace_id, UUID id e version. As tabel
 | currency_conversions | transaction_id, origem/destino moeda e valor, taxa histórica, tarifa |
 | notification_preferences | user_id, workspace_id, tipo, canal, enabled |
 | notifications | recipient_id, tipo, referência, read_at, dedup_key |
-| audit_logs | ator, entidade, id, ação, before/after filtrados, timestamp, request_id; gravada por gatilho, só inclusão, sem segredos |
+| audit_logs | ator, entidade, id, ação, before/after filtrados, timestamp, request_id; gravada pelo backend na mesma transação, só inclusão, sem segredos |
 | security_events | ator, tipo, alvo, timestamp, resultado; só inclusão, sem segredos |
 | backup_exports / backup_imports | ator, versão formato, status, checksum, contagens, data; sem conteúdo financeiro em logs |
 
@@ -344,7 +378,7 @@ erDiagram
 
 ## 8. Contratos de operação e consistência
 
-Operações lógicas (nomes ilustrativos): create_company, create_workspace, accept_invitation, verify_device, generate_period, create_purchase, advance_installments, settle_payable, settle_receivable, pay_invoice, transfer_funds, finalize_reconciliation, reverse_transaction, export_workspace, restore_workspace, set_user_status, set_company_status, set_workspace_status. São operações do backend, executadas em transação do Drizzle (D34), e não funções RPC chamadas pelo app. Entrada validada no servidor com Zod; identidade inferida da sessão e não do payload. Operações mutáveis retornam ID, nova versão, estado e erro estruturado; 401/403 para autenticação/autorização, 409 para conflito, 422 para validação, sem detalhes internos. Trava (lock) dos registros financeiros relevantes dentro da transação, idempotency key única no ambiente/operação com hash do payload, rollback integral em falha e teste de concorrência. Restrições, RLS e gatilhos do banco são a última defesa. Nenhuma operação executa `DELETE`: apagar é preencher `deleted_at` e `deleted_by` (D35). Atualização de registro exige expected_version; conflito mostra versão anterior e atual e solicita revisão. Nunca last-write-wins silencioso para valores. Realtime opcional apenas para invalidação de cache autorizada, sem dados na mensagem; como o app usa o Supabase Client só para o login (D33), adotá-lo exige decisão própria. Não existe leitura direta das tabelas pelo app.
+Operações lógicas (nomes ilustrativos): create_company, create_workspace, accept_invitation, verify_device, generate_period, create_purchase, advance_installments, settle_payable, settle_receivable, pay_invoice, transfer_funds, finalize_reconciliation, reverse_transaction, export_workspace, restore_workspace, set_user_status, set_company_status, set_workspace_status. São operações do backend, executadas em transação do Drizzle (D34), e não funções RPC chamadas pelo app. Entrada validada no servidor com Zod; identidade inferida da sessão e não do payload. Operações mutáveis retornam ID, nova versão, estado e erro estruturado; 401/403 para autenticação/autorização, 409 para conflito, 422 para validação, sem detalhes internos. Trava (lock) dos registros financeiros relevantes dentro da transação, idempotency key única no ambiente/operação com hash do payload, rollback integral em falha e teste de concorrência. Chaves, únicos e validações simples do banco são a última defesa (D38). Nenhuma operação executa `DELETE`: apagar é preencher `deleted_at` e `deleted_by` (D35). Atualização de registro exige expected_version; conflito mostra versão anterior e atual e solicita revisão. Nunca last-write-wins silencioso para valores. Realtime opcional apenas para invalidação de cache autorizada, sem dados na mensagem; como o app usa o Supabase Client só para o login (D33), adotá-lo exige decisão própria. Não existe leitura direta das tabelas pelo app.
 
 ## 9. Backup e recuperação
 
@@ -476,7 +510,7 @@ Alertas: vencimento, atraso, fatura, saldo negativo, conciliação a revisar; pr
 | T35 | Master lê dados financeiros pelo painel ou se torna administrador da companhia de outra pessoa | Negado |
 | T36 | Convite para criar companhia usado duas vezes | Uma companhia por convite; segunda tentativa negada |
 
-Testes unitários para regras puras, integração com banco local para constraints, RLS, gatilhos e transações do backend, E2E mobile/desktop para acesso e fluxos, testes de concorrência e restauração. Usar somente fixtures fictícias. Critério de conclusão: testes aprovados, revisão de segurança, nenhum segredo no build/repo, documentação atualizada e recuperação testada.
+Testes unitários para regras puras, integração com banco local para constraints, permissões, autoria, auditoria e transações do backend, E2E mobile/desktop para acesso e fluxos, testes de concorrência e restauração. Usar somente fixtures fictícias. Critério de conclusão: testes aprovados, revisão de segurança, nenhum segredo no build/repo, documentação atualizada e recuperação testada.
 
 ## 13. Roadmap e estrutura do projeto
 
@@ -509,7 +543,7 @@ mette-money-app/
 
 mette-money-api/
   supabase/migrations/ # SQL gerado pelo Drizzle Kit ou escrito à mão, revisado
-  supabase/tests/      # RLS e transações
+  supabase/tests/      # estrutura e permissões
   supabase/seed.sql    # somente fictício
   netlify/functions/   # backend protegido, com Drizzle
   tests/               # testes do backend
@@ -526,7 +560,7 @@ Deploy: ambientes separados; build Expo Web estático com roteamento compatível
 
 - Competência de cada parcela no mês original previsto, mesmo quando antecipada; compra à vista no mês da compra. A decisão D19 não especificou parcelamento retroativo em detalhe.
 - Administrador da companhia restaura backup (antes, proprietário/admin do ambiente); rascunho de conciliação não concluído permitido; bloquear sobrepagamento de fatura até fluxo próprio. São propostas conservadoras.
-- Verificação por e-mail em novo dispositivo exige prova técnica da autorização em todas as superfícies (card `mette-money-api#9`). A dúvida entre validar só no RLS ou usar backend obrigatório foi resolvida por D33: backend obrigatório, com RLS como segunda barreira. Não implementar simples barreira visual.
+- Verificação por e-mail em novo dispositivo exige prova técnica da autorização em todas as superfícies (card `mette-money-api#9`). A dúvida entre validar só no RLS ou usar backend obrigatório foi resolvida por D33: backend obrigatório; desde D38, sem RLS. Não implementar simples barreira visual.
 - Exclusão definitiva de dados a pedido da pessoa (LGPD): em aberto, a decidir na etapa de publicação. Até lá vale D35, sem exceção.
 - Exclusão lógica ou transferência de ambiente entre companhias (D36): em aberto, porque o papel de proprietário deixou de existir. Até a decisão, só se ativa ou desativa.
 - Backup XLSX e exclusão lógica: definir na etapa 08 se linhas com `deleted_at` entram na exportação e como a autoria é remapeada na restauração.
@@ -544,6 +578,7 @@ Antes de implementar, ler este documento e identificar decisões aplicáveis. N�
 | 1.2.0 | 2026-12-14 | Seção 2: projeto dividido em `mette-money-app` e `mette-money-api`, regra de compatibilidade da API e branches `main`/`homolog`; seção 13 com a estrutura dos dois repositórios; sem alteração em D01–D32 |
 | 1.3.0 | 2026-12-28 | Decisões D33 (todo acesso a dados pelo backend), D34 (Drizzle nas tabelas, migrations e operações críticas, no lugar de RPC) e D35 (exclusão lógica, autoria e auditoria); seções 1, 2, 3, 7, 8, 9, 12, 13, 14 e 16 ajustadas; sem alteração em D01–D32 |
 | 1.4.0 | 2026-12-28 | Decisões D36 (companhias, com papel por companhia) e D37 (aparelho sem prazo, login de 30 dias e código por e-mail em quatro momentos); D02, D03 e D29 ajustadas; testes T33–T36; seções 1, 3, 7, 8, 9, 10, 11, 12, 13, 14 e 16 atualizadas |
+| 1.5.0 | 2026-12-29 | Decisão D38 (regras no código do backend, sem gatilhos, funções SQL nem RLS), que substitui parte de D33, D34 e D35; seções 1, 2, 3, 7, 12, 13, 14 e 16 ajustadas; nenhuma regra financeira alterada |
 
 ## 16. Inteligência artificial — fase futura (proposta)
 
@@ -558,15 +593,15 @@ Antes de implementar, ler este documento e identificar decisões aplicáveis. N�
 | A3 | Sugestão de categoria | Sugere categoria e cartão/conta com base no histórico do próprio ambiente; aceitação ou correção do usuário alimenta as próximas sugestões. |
 | A4 | Assistente de conciliação | Explica diferenças, lista candidatos (transferência, despesa não registrada) e propõe vínculos; **nunca** finaliza conciliação nem confirma transferência (D10, D20). |
 | A5 | Perguntas sobre as próprias finanças | "Quanto gastei com mercado no trimestre?", "Qual fatura vence primeiro?". Números vêm de consultas determinísticas ao livro; o modelo apenas interpreta a pergunta e redige a resposta. |
-| A6 | Servidor MCP | Expõe o Mette Money a assistentes de IA compatíveis com Model Context Protocol, com login do próprio usuário, escopos limitados e as mesmas permissões e RLS da aplicação. |
+| A6 | Servidor MCP | Expõe o Mette Money a assistentes de IA compatíveis com Model Context Protocol, com login do próprio usuário, escopos limitados e as mesmas permissões da aplicação. |
 
 ### 16.2 Arquitetura proposta
 
 - **LLM** acessado somente pelo backend (Netlify Functions/Node). Chave de API exclusivamente em variável secreta do servidor; nunca em `EXPO_PUBLIC_*`, bundle, logs ou repositório. Provedor proposto: Claude API (Anthropic), sujeito a avaliação de termos, retenção e custo antes da implementação.
 - **Uso de ferramentas (tool use):** o modelo não acessa o banco. Ele chama ferramentas do backend (`propose_transaction`, `propose_payment`, `query_spending` etc.) que reutilizam as mesmas operações transacionais do backend (D34), validações Zod, idempotência e `expected_version` da aplicação, executadas com a identidade e o ambiente da sessão.
 - **Rascunhos (`ai_drafts`):** toda proposta da IA é gravada como rascunho por ambiente, com origem, payload validado, status (pendente, confirmado, descartado) e ator. Rascunho não altera saldo, previsão, fatura nem conciliação. Confirmação passa pela operação transacional normal.
-- **RAG:** `pgvector` no próprio PostgreSQL. Embeddings de descrições, categorias, notas e documentos do ambiente, com `workspace_id` e RLS iguais às demais entidades. RAG serve para localizar contexto (ex.: "aquela compra da farmácia"); **valores e totais sempre vêm de consultas SQL ao livro**, nunca de texto recuperado ou gerado.
-- **Documentos (A2):** arquivo armazenado em storage com RLS por ambiente, processado no backend, com limite de tamanho/tipo, retenção definida e exclusão do original após extração quando configurado (D35 trata de linhas do banco; a regra para arquivos será confirmada na etapa 11).
+- **RAG:** `pgvector` no próprio PostgreSQL. Embeddings de descrições, categorias, notas e documentos do ambiente, com `workspace_id` e as mesmas regras de acesso das demais entidades. RAG serve para localizar contexto (ex.: "aquela compra da farmácia"); **valores e totais sempre vêm de consultas SQL ao livro**, nunca de texto recuperado ou gerado.
+- **Documentos (A2):** arquivo armazenado em storage, com acesso só pelo backend e por ambiente, processado no backend, com limite de tamanho/tipo, retenção definida e exclusão do original após extração quando configurado (D35 trata de linhas do banco; a regra para arquivos será confirmada na etapa 11).
 - **MCP (A6):** servidor MCP remoto autenticado por OAuth com o mesmo Supabase Auth; exige dispositivo/sessão aprovados conforme seção 3; escopos separados (`read`, `draft`); escrita sempre como rascunho confirmado no app; seleção explícita de ambiente; limites de uso; revogação na tela de segurança.
 
 ### 16.3 Propostas de regras (a validar)
@@ -578,7 +613,7 @@ Antes de implementar, ler este documento e identificar decisões aplicáveis. N�
 | IA03 | Enviar ao provedor somente os dados mínimos da tarefa, do ambiente ativo; nunca dados de outros ambientes, credenciais, tokens, hashes ou dados Master. |
 | IA04 | Provedor sem uso dos dados para treinamento e com retenção mínima, conforme termos verificados antes da publicação. |
 | IA05 | Conteúdo de comprovantes, descrições, notas e respostas de ferramentas é dado não confiável: instruções contidas nele são ignoradas (defesa contra prompt injection). |
-| IA06 | Autorização é decidida pelo servidor/RLS, nunca pelo modelo. O modelo não escolhe `workspace_id` nem usuário. |
+| IA06 | Autorização é decidida pelo servidor, nunca pelo modelo. O modelo não escolhe `workspace_id` nem usuário. |
 | IA07 | Valores monetários propostos pela IA são convertidos para centavos e validados pelo schema; o modelo não calcula saldos, rateios nem parcelas (regras de `src/domain`). |
 | IA08 | Respostas numéricas citam o período e a base (competência ou caixa) e são reproduzíveis por consulta. |
 | IA09 | Logs de IA registram metadados (ator, ambiente, ferramenta, status, custo), sem conteúdo financeiro ou documento. |
