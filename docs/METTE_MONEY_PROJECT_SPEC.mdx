@@ -63,7 +63,7 @@ Objetivo: planejar receitas e despesas, registrar movimentos reais, administrar 
 | D34 | Tabelas descritas em TypeScript e migrations geradas pelo Drizzle Kit. Operações financeiras críticas são transações do Drizzle no backend, não mais RPC |
 | D35 | Nenhum hard delete: exclusão lógica, autoria em toda linha e auditoria em `audit_logs` |
 | D36 | Usuário -> várias companhias -> vários ambientes; o papel (administrador ou membro) é da companhia; o Master gerencia tudo sem ver dados financeiros |
-| D37 | Aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho e remover aparelho |
+| D37 | Aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho, remover aparelho e restaurar backup |
 
 ### Detalhes de D33 a D35 (aprovadas em 28/12/2026)
 
@@ -128,7 +128,8 @@ Exemplo fictício:
 **D37 - Login, aparelho e código por e-mail**
 
 - O aparelho é registrado uma vez e vale até ser removido, sem prazo. O login vale 30 dias; depois, no mesmo aparelho, bastam e-mail e senha.
-- O código por e-mail é pedido em três momentos: trocar a senha (junto com a senha atual), registrar aparelho novo e remover aparelho. Nenhuma outra escrita pede código.
+- O código por e-mail é pedido em quatro momentos: trocar a senha (junto com a senha atual), registrar aparelho novo, remover aparelho e restaurar backup (junto com a senha, digitada de novo). Nenhuma outra escrita pede código.
+- Restaurar backup tem a conferência mais forte porque pode substituir os dados financeiros do ambiente: um aparelho já conectado não basta.
 - Login por e-mail e senha. Login com Google fica para o futuro.
 - Convite exige só o e-mail. Celular e CPF ficam de fora por enquanto.
 
@@ -141,6 +142,7 @@ Exemplo fictício:
 | Papel por ambiente: membro, admin e proprietário | Papel por companhia: administrador e membro (D36) |
 | Convite para um ambiente | Convite para a companhia, com os ambientes do membro (D36) |
 | Seleção de ambiente após o login | Seleção da companhia e depois do ambiente (D36) |
+| Ações sensíveis exigiam autenticação recente | Código por e-mail em quatro momentos; restaurar backup e trocar a senha pedem também a senha (D37) |
 | Validade do aparelho não definida | Aparelho sem prazo e login de 30 dias (D37) |
 
 ## 2. Arquitetura
@@ -179,7 +181,7 @@ Código compartilhado: regras puras, tipos, esquemas, serviços e componentes. A
 1. Primeiro acesso: convite válido e e-mail verificado; cadastrar senha; validar navegador por código; aceitar convite. Quem foi convidado pelo Master cria a companhia, com o nome dado por ele, e depois o primeiro ambiente; quem foi convidado por um administrador entra na companhia (D36).
 2. Login: autenticar, conferir status global, verificar dispositivo/sessão; somente então listar os vínculos ativos. Mais de uma companhia: escolher a companhia. Depois, mais de um ambiente: escolher o ambiente. Com uma opção só, entrada direta. Membro sem ambiente ativo é barrado; administrador entra mesmo sem ambiente, para criar o primeiro. Usuário inativo é barrado em toda chamada e deslogado. Troca de companhia ou ambiente sem logout. O login vale 30 dias (D37).
 3. Convites: do administrador, para a própria companhia, com o papel e, para membro, os ambientes liberados; do Master, para criar uma companhia, um convite por companhia. Só o e-mail é obrigatório. Token aleatório, expirável, uso único, vinculado ao e-mail normalizado, aceitação atômica. Revogação administrativa. Não permitir cadastro público irrestrito.
-4. Dispositivo: navegador/instalação, não hardware permanente; credencial aleatória protegida, armazenar hash no servidor, vincular sessão e usuário. O aparelho é registrado uma vez, sem prazo, até ser removido; quem vence é o login, em 30 dias (D37). Novo navegador, limpeza de cookies ou remoção do aparelho exige código novamente. O código também é pedido para trocar a senha e para remover aparelho, e em nenhuma outra escrita. Código de e-mail é camada adicional, não MFA forte independente. Proteger contra tentativas repetidas, replay, enumeração e abuso de envio; expiração curta e limites configuráveis privados. Não confiar em fingerprint ou flag no frontend.
+4. Dispositivo: navegador/instalação, não hardware permanente; credencial aleatória protegida, armazenar hash no servidor, vincular sessão e usuário. O aparelho é registrado uma vez, sem prazo, até ser removido; quem vence é o login, em 30 dias (D37). Novo navegador, limpeza de cookies ou remoção do aparelho exige código novamente. O código também é pedido para trocar a senha, para remover aparelho e para restaurar backup, e em nenhuma outra escrita. Código de e-mail é camada adicional, não MFA forte independente. Proteger contra tentativas repetidas, replay, enumeração e abuso de envio; expiração curta e limites configuráveis privados. Não confiar em fingerprint ou flag no frontend.
 5. A autorização de dispositivo deve ser aplicada em toda leitura e escrita protegida, inclusive em tentativa de acesso direto ao banco. Decidido em D33: o acesso direto às tabelas fica bloqueado; em toda chamada o backend confere se a sessão e o dispositivo estão aprovados, e o RLS confere de novo no banco. `user_id` e `session_id` saem do mesmo token e são conferidos juntos. A prova é o card `mette-money-api#9`. Não lançar até teste provar que uma sessão Supabase sem aprovação de dispositivo não consegue ler dados. Cookie seguro HttpOnly/Secure/SameSite onde aplicável; proteção CSRF; revalidar sessão e revogação. Não expor tokens por URL ou logs.
 6. Troca de senha: senha atual e código por e-mail (D37). Recuperação de senha esquecida: e-mail verificado, invalidar sessões conforme política; não reativar usuário inativo por redefinição de senha. Tela de dispositivos, revogação individual e demais sessões. Sair da conta ou revogar encerra a linha da sessão, sem apagá-la (D35). Master preferencialmente TOTP adicional (proposta, não substitui decisão D23 para membros).
 
@@ -196,7 +198,7 @@ O papel é da companhia (D36). A coluna do Master vale para o painel; nas compan
 | Convidar administradores e membros | Não | Sim, para a própria companhia | Convida para criar companhia e torna usuário existente administrador, exceto a si mesmo em companhia alheia |
 | Retirar administradores | Não | Sim, inclusive o último | Sim |
 | Retirar membros e definir os ambientes deles | Não | Sim | Desativa usuários |
-| Restaurar dados | Não | Sim | Não |
+| Restaurar dados | Não | Sim, com a senha e o código por e-mail | Não |
 | Criar companhia | Não | Só com convite do Master | Convida |
 | Alterar o nome da companhia | Não | Não | Sim |
 | Ativar/desativar companhias e usuários | Não | Não | Sim |
@@ -348,7 +350,7 @@ Operações lógicas (nomes ilustrativos): create_company, create_workspace, acc
 
 Exportar XLSX a qualquer momento por membro ativo, apenas ambiente autorizado, snapshot consistente. Abas: README/Resumo, Manifest, Instituições, Titulares, Contas, Categorias, Períodos, Orçamentos, Recorrências, Pagar, Receber, Liquidações, Movimentos, Partidas, Transferências, Grupos, Cartões, Favoritas, Compras, Parcelas, Faturas, Pagamentos, Alocações, Antecipações, Conciliações, Saldos, Itens, Investimentos, Cotações, Conversões, Auditoria financeira. Manifesto: schema_version, export_id, data, moeda, contagens, checksum de conteúdo canônico; checksum detecta corrupção, não autentica origem. IDs como texto, valores exatos como texto decimal/unidades mínimas, datas ISO. Resumo legível separado dos dados estruturados. Não exportar usuários de autenticação, tokens, hashes de senha, credenciais, status Master ou autorizações de dispositivo. Referências a atores exportadas minimamente e remapeadas na restauração.
 
-Importar apenas formato de backup suportado (não planilha antiga). Validar tipo/tamanho, schema, chaves, relações, moedas, totais, duplicidades, fórmulas e conteúdo malicioso; tratar células como dados, não executar fórmulas; neutralizar formula injection na exportação. Prévia e dry-run, backup prévio, confirmação explícita e papel de administrador da companhia. Modos: novo ambiente autorizado com remapeamento completo de IDs; mesclar registros por identidade e versão com revisão de conflitos; substituir dados financeiros com confirmação explícita, sem alterar usuários/permissões (os dados substituídos recebem exclusão lógica, D35). Transação única ou staging + commit atômico, conferir totais/saldos, registrar auditoria, rollback em falha. Backup não contém credenciais: acesso reconfigurado separadamente em desastre. XLSX comum não é criptografado; aviso de privacidade e opção futura de contêiner criptografado. Backup técnico PostgreSQL externo criptografado e teste periódico de recuperação, incluindo plano separado de identidade. Não depender do plano gratuito para retenção automática.
+Importar apenas formato de backup suportado (não planilha antiga). Validar tipo/tamanho, schema, chaves, relações, moedas, totais, duplicidades, fórmulas e conteúdo malicioso; tratar células como dados, não executar fórmulas; neutralizar formula injection na exportação. Prévia e dry-run, backup prévio, confirmação explícita, senha digitada de novo mais código por e-mail (D37) e papel de administrador da companhia. O backend confere os dois antes de restaurar; o código vale só para aquela restauração. Modos: novo ambiente autorizado com remapeamento completo de IDs; mesclar registros por identidade e versão com revisão de conflitos; substituir dados financeiros com confirmação explícita, sem alterar usuários/permissões (os dados substituídos recebem exclusão lógica, D35). Transação única ou staging + commit atômico, conferir totais/saldos, registrar auditoria, rollback em falha. Backup não contém credenciais: acesso reconfigurado separadamente em desastre. XLSX comum não é criptografado; aviso de privacidade e opção futura de contêiner criptografado. Backup técnico PostgreSQL externo criptografado e teste periódico de recuperação, incluindo plano separado de identidade. Não depender do plano gratuito para retenção automática.
 
 ## 10. Design system e protótipos
 
@@ -396,7 +398,7 @@ Proposta visual, não identidade final aprovada. Verde escuro #142D27, verde de 
 <Screen title="Segurança"><Line name="Meu celular" value="Atual"/><Line name="Computador" value="Revogar"/><Action>Desconectar outros dispositivos</Action></Screen>
 <Screen title="Categorias"><Line name="Apartamento" value="Editar"/><Line name="Comida e Limpeza" value="Editar"/><Line name="Empresarial / MEI" value="Editar"/><Action>Nova categoria</Action></Screen>
 <Screen title="Alertas"><Line name="Vencimento de conta" value="Interno + e-mail"/><Line name="Fatura próxima" value="Interno"/><Line name="Saldo negativo" value="Interno"/><Line name="Conciliação pendente" value="Interno + e-mail"/></Screen>
-<Screen title="Backup e recuperação"><Panel title="Exportar Excel" detail="Dados completos do ambiente · arquivo não criptografado"/><Action>Gerar XLSX</Action><Panel title="Restaurar backup" detail="Somente administrador · validação prévia"/><Action>Selecionar arquivo</Action></Screen>
+<Screen title="Backup e recuperação"><Panel title="Exportar Excel" detail="Dados completos do ambiente · arquivo não criptografado"/><Action>Gerar XLSX</Action><Panel title="Restaurar backup" detail="Somente administrador · validação prévia · senha e código"/><Action>Selecionar arquivo</Action></Screen>
 <Screen title="Prévia da restauração"><Line name="Novos registros" value="20"/><Line name="Conflitos" value="2"/><Line name="Destino" value="Ambiente autorizado"/><Field label="Modo" value="Mesclar / Novo / Substituir"/><p>Resolver conflitos e gerar cópia prévia antes da confirmação.</p><Action>Revisar restauração</Action></Screen>
 <Screen title="Relatórios e histórico"><Field label="Período e visão" value="Dezembro · Competência / Caixa"/><Line name="Comida e Limpeza" value="R$ 1.000"/><Line name="Fluxo bancário" value="Consultar"/><Line name="Alterações" value="Consultar"/></Screen>
 <Screen title="Administração Master" nav={false}><Panel title="Companhias" value="3" detail="Metadados administrativos"/><Line name="Família Exemplo" detail="2 usuários · 2 ambientes ativos" value="›"/><Line name="Particular B" detail="1 usuário · 1 ambiente ativo" value="›"/><Line name="Companhia teste" detail="Inativa" value="Reativar"/><Action>Convidar para criar companhia</Action><p>Usuários · Auditoria</p></Screen>
@@ -461,7 +463,7 @@ Alertas: vencimento, atraso, fatura, saldo negativo, conciliação a revisar; pr
 | T22 | Atualizar câmbio atual | Cotação histórica preservada |
 | T23 | Exportar/restaurar XLSX em ambiente autorizado | Valores, vínculos, alocações e saldos equivalentes |
 | T24 | Backup corrompido ou referência cruzada | Rejeitado sem alteração parcial |
-| T25 | Restaurar como membro comum | Negado; exportação continua permitida |
+| T25 | Restaurar como membro comum, ou como administrador sem a senha ou sem o código | Negado; exportação continua permitida |
 | T26 | Saldo negativo | Registro permitido, alerta gerado |
 | T27 | Cancelar obrigação não paga | Retirada da previsão, histórico mantido |
 | T28 | Trocar ambiente em conexão lenta | Nenhum flash de dados do ambiente anterior |
@@ -541,7 +543,7 @@ Antes de implementar, ler este documento e identificar decisões aplicáveis. N�
 | 1.1.0 | 2026-12-08 | Seção 16: inteligência artificial como fase futura (propostas IA01–IA12, testes TIA01–TIA10); sem alteração em D01–D32 |
 | 1.2.0 | 2026-12-14 | Seção 2: projeto dividido em `mette-money-app` e `mette-money-api`, regra de compatibilidade da API e branches `main`/`homolog`; seção 13 com a estrutura dos dois repositórios; sem alteração em D01–D32 |
 | 1.3.0 | 2026-12-28 | Decisões D33 (todo acesso a dados pelo backend), D34 (Drizzle nas tabelas, migrations e operações críticas, no lugar de RPC) e D35 (exclusão lógica, autoria e auditoria); seções 1, 2, 3, 7, 8, 9, 12, 13, 14 e 16 ajustadas; sem alteração em D01–D32 |
-| 1.4.0 | 2026-12-28 | Decisões D36 (companhias, com papel por companhia) e D37 (aparelho sem prazo, login de 30 dias e código por e-mail em três momentos); D02, D03 e D29 ajustadas; testes T33–T36; seções 1, 3, 7, 8, 9, 10, 11, 12, 13, 14 e 16 atualizadas |
+| 1.4.0 | 2026-12-28 | Decisões D36 (companhias, com papel por companhia) e D37 (aparelho sem prazo, login de 30 dias e código por e-mail em quatro momentos); D02, D03 e D29 ajustadas; testes T33–T36; seções 1, 3, 7, 8, 9, 10, 11, 12, 13, 14 e 16 atualizadas |
 
 ## 16. Inteligência artificial — fase futura (proposta)
 

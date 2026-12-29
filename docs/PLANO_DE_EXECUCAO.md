@@ -144,7 +144,7 @@ Migrations de perfis, workspaces, membros, convites, autorizações de criação
 - **D34:** as tabelas são descritas em TypeScript e o Drizzle Kit gera as migrations. Operações financeiras críticas são transações do Drizzle, no lugar de RPC.
 - **D35:** nada é apagado de verdade; toda linha tem autor e toda alteração fica em `audit_logs`.
 - **D36:** usuário -> várias companhias -> vários ambientes. O papel é da companhia, e o Master gerencia tudo sem ver dados financeiros.
-- **D37:** aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho e remover aparelho.
+- **D37:** aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho, remover aparelho e restaurar backup.
 
 **Ordem dos cards na API:** #2, #3, #4, #73 (backend com Drizzle), #74 (exclusão lógica e auditoria) e #5 (RLS), todos na `homolog` -> **#79** (companhias) -> #6 -> #8 -> #9 -> #10.
 
