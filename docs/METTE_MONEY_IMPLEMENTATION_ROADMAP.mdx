@@ -7,7 +7,7 @@ status: Planejamento de desenvolvimento
 
 # Mette Money — Ordem recomendada de implementação
 
-> Guia operacional complementar a `METTE_MONEY_PROJECT_SPEC.mdx`, versão 1.4.0. O código é dividido em dois repositórios: `mette-money-app` (frontend e documentação) e `mette-money-api` (backend com Drizzle, banco e RLS). Tarefas de banco e de backend são feitas na API; telas, no app. A especificação define o produto; este arquivo define como construí-lo, em qual ordem e quando considerar cada etapa concluída.
+> Guia operacional complementar a `METTE_MONEY_PROJECT_SPEC.mdx`, versão 1.5.0. O código é dividido em dois repositórios: `mette-money-app` (frontend e documentação) e `mette-money-api` (backend com Drizzle, regras de acesso e banco). Tarefas de banco e de backend são feitas na API; telas, no app. A especificação define o produto; este arquivo define como construí-lo, em qual ordem e quando considerar cada etapa concluída.
 
 export const Stage = ({number,title,children}) => <div style={{border:'1px solid #ccdcd5',borderRadius:12,padding:16,margin:'12px 0',borderLeft:'5px solid #14634d'}}><strong style={{color:'#14634d'}}>ETAPA {number}</strong><h3 style={{margin:'8px 0'}}>{title}</h3>{children}</div>;
 
@@ -23,7 +23,7 @@ flowchart TD
  A -->|token do usuário| C[Backend Node local]
  C -->|confere o login| E
  C --> B[Drizzle ORM em transação]
- B -->|usuário app_backend, com RLS| D[(PostgreSQL local)]
+ B -->|usuário app_backend| D[(PostgreSQL local)]
  F[Git local] --> G[GitHub somente código]
  D --> H[Backup privado fora do Git]
 ```
@@ -177,28 +177,29 @@ Substituir o placeholder pela URL real apenas no terminal. Se `origin` já exist
 
 ### Ordem dos cards
 
-Atualizada em 28/12/2026, com as decisões D33 a D37. Na `mette-money-api`:
+Atualizada em 29/12/2026, com as decisões D33 a D38. Na `mette-money-api`:
 
-| Ordem | Card | Entrega | Situação em 28/12/2026 |
+| Ordem | Card | Entrega | Situação em 29/12/2026 |
 |---|---|---|---|
 | 1 | #61, #2, #3 e #4 | CI; perfis; ambientes, membros e convites; dispositivos e eventos de segurança | Na `homolog` |
 | 2 | #73 | Backend local com Drizzle e usuário restrito `app_backend` (D33, D34) | Na `homolog` |
 | 3 | #74 | Exclusão lógica, autoria e auditoria (D35) | Na `homolog` |
 | 4 | #5 | RLS default deny e chaves compostas por ambiente | Na `homolog` |
-| 5 | #79 | Companhias e papéis por companhia (D36) | A fazer |
-| 6 | #6, #8, #9 e #10 | Cadastro por convite, código por e-mail, prova do dispositivo aprovado e gate | A fazer, nesta ordem |
+| 5 | A criar | Base do D38: regras no código e retirada de gatilhos, funções e RLS | A fazer |
+| 6 | #79 | Companhias e papéis por companhia (D36) | PR aberto, a refazer sobre a base do D38 |
+| 7 | #6, #8, #9 e #10 | Cadastro por convite, código por e-mail, prova do dispositivo aprovado e gate | A fazer, nesta ordem |
 
-Os cards #73 e #74 vêm antes do #5 porque as regras de RLS são escritas para o usuário do backend e já consideram as linhas apagadas. O #79 vem antes do #6 porque o convite passa a ser para a companhia.
+Os cards #73 e #74 vêm antes do #5 porque as regras de RLS são escritas para o usuário do backend e já consideram as linhas apagadas. A base do D38 vem antes do #79 para as companhias já nascerem com as regras no código. O #79 vem antes do #6 porque o convite passa a ser para a companhia.
 
 ### Ordem interna
 
 0. Antes das migrations, configurar o CI do `mette-money-api`: em todo PR, subir o Supabase local dentro do GitHub Actions, aplicar as migrations do zero (`supabase db reset`), rodar os testes de banco/RLS (`supabase test db`, pgTAP) e os testes de integração em Vitest, com login de usuários fictícios via `supabase-js`. A partir do card #73, os testes chamam as rotas do backend, como o app fará, e provam que a chamada direta às tabelas é negada. Tudo com o check obrigatório nos rulesets. O gate abaixo depende desses testes rodarem em todo PR.
 1. Criar migrations de perfis, status global, `workspaces`, `workspace_members`, convites, autorizações de criação, dispositivos e eventos de segurança, seguindo a seção 7 da especificação. Essas migrations, já aplicadas, não mudam: as próximas são geradas pelo Drizzle Kit a partir das tabelas em TypeScript (D34), e as colunas de exclusão lógica e autoria entram por migration nova (D35).
 2. Separar `is_admin` em registro protegido, default false, sem escrita pela API comum. Provisionamento Master apenas por acesso administrativo autorizado ao banco; procedimento privado fora deste documento. Não expor lista global a membros.
-3. Ativar RLS default deny, com regras para o usuário `app_backend`; `anon` e `authenticated` seguem sem acesso às tabelas. Validar usuário, vínculo, ambiente ativo e autorização da sessão. Usar constraints compostas para impedir relações cruzadas. Aplicar proteção às funções, views, arquivos e canais de atualização.
+3. Negar por padrão no backend, com um repositório único que filtra por companhia e ambiente (D38); `anon` e `authenticated` seguem sem acesso às tabelas. Validar usuário, vínculo, ambiente ativo e autorização da sessão. Usar constraints compostas para impedir relações cruzadas. Aplicar a mesma proteção a arquivos e canais de atualização.
 4. Implementar login e cadastro somente mediante convite, pelo backend e em transação do Drizzle (a função `private.aceitar_convite` é substituída aqui), aceitação única vinculada a e-mail. O convite é para a companhia ou, vindo do Master, para criar uma (D36). Seleção da companhia e depois do ambiente quando houver mais de uma opção.
 5. Implementar o código por e-mail usando a caixa de e-mail local, para registrar aparelho novo, remover aparelho e trocar a senha (D37). A restauração de backup, na etapa 08, usa o mesmo mecanismo. Desafio com validade, tentativas limitadas, uso único e proteção contra replay. Não registrar código ou token em logs.
-6. Fazer prova técnica de vinculação da aprovação à sessão autenticada. A escolha entre RLS e backend foi resolvida por D33: o acesso direto fica bloqueado, o backend confere sessão e dispositivo em toda chamada e o RLS confere de novo. Não liberar uma API apenas porque a tela de verificação funciona.
+6. Fazer prova técnica de vinculação da aprovação à sessão autenticada. A escolha entre RLS e backend foi resolvida por D33: o acesso direto fica bloqueado, e o backend confere sessão e dispositivo em toda chamada (D38). Não liberar uma API apenas porque a tela de verificação funciona.
 7. Implementar gerenciamento de sessões, revogação, troca de ambiente com limpeza de cache, recuperação de conta e painel Master de companhias, usuários e status (D36). Master não lê dados financeiros automaticamente.
 8. Implementar auditoria administrativa, sobre a tabela `audit_logs` do card #74, e testes de inativação com sessão aberta; reativação não restaura sessões revogadas.
 
@@ -213,7 +214,7 @@ Não avançar se esse gate falhar. Commit `feat: enforce authentication and tena
 <Stage number="03" title="Construir o livro de movimentos">Resultado: saldos reais calculados a partir de registros, e não de campos sobrescritos.</Stage>
 
 1. Criar instituições, titulares, contas individuais/compartilhadas, categorias e moedas BRL/USD/EUR. Definir flags de inclusão no disponível.
-2. Criar transações, partidas, transferências e controle de versão, com as colunas de autoria e a auditoria por gatilho de D35. Usar inteiros em unidades mínimas e cotações decimais exatas; não converter bigint em Number sem validar faixa.
+2. Criar transações, partidas, transferências e controle de versão, com as colunas de autoria e a auditoria de D35, gravadas pelo backend (D38). Usar inteiros em unidades mínimas e cotações decimais exatas; não converter bigint em Number sem validar faixa.
 3. Criar saldo inicial como movimento de abertura, sem contabilizá-lo como receita comum.
 4. Implementar entrada, saída, transferência e estorno em transações do Drizzle no backend (D34), sempre com trava dos registros envolvidos, idempotência (chave + hash do conteúdo), conferência de `expected_version` e teste de concorrência. Autorização no servidor, constraints de moeda e ambiente no banco e rollback integral.
 5. Criar telas de cadastro, lista de contas, saldo inicial, lançamento simples e histórico. Permitir negativo com alerta.
@@ -295,7 +296,7 @@ Não avançar se esse gate falhar. Commit `feat: enforce authentication and tena
 
 - Executar todos os testes T01–T36, incluindo testes unitários, integração PostgreSQL, concorrência, E2E mobile/desktop e restauração.
 - Realizar build web local com `npx expo export --platform web`; servir o build localmente e testar atualização de página e rotas protegidas. Não executar comando de deploy.
-- Revisar dependências, secrets, logs, RLS, permissões do `app_backend`, transações do backend, bloqueio de `DELETE`, autenticação e caches. Confirmar que não há segredos no bundle nem dados reais no histórico Git.
+- Revisar dependências, secrets, logs, filtro por companhia, permissões do `app_backend`, transações do backend, bloqueio de `DELETE`, autenticação e caches. Confirmar que não há segredos no bundle nem dados reais no histórico Git.
 - Recriar ambiente de testes vazio a partir das migrations e seed fictício. Fazer teste de recuperação em banco descartável.
 - Revisar acessibilidade, tamanhos de tela, teclado e estados de erro/conexão. Para teste no celular real, usar rede privada controlada com firewall; localhost no celular é o próprio celular. Não expor Studio, banco ou credenciais e não utilizar túnel público. Preferir primeiro a emulação no navegador.
 - Atualizar especificação, changelog, instruções e decisões pendentes. Criar tag `v0.1.0-local` somente depois da aprovação.
@@ -332,7 +333,7 @@ npm test
 npm run db:test
 ```
 
-Para criar migrations (no `mette-money-api`), a partir do card #73: alterar a tabela descrita em TypeScript, gerar o SQL com o Drizzle Kit em `supabase/migrations`, revisar o arquivo e aplicar com a Supabase CLI. Gatilhos, permissões e funções entram em migration vazia criada pelo Drizzle Kit, com SQL escrito à mão (D34). O comando de geração será registrado no README da API pelo card #73. Para aplicar:
+Para criar migrations (no `mette-money-api`), a partir do card #73: alterar a tabela descrita em TypeScript, gerar o SQL com o Drizzle Kit em `supabase/migrations`, revisar o arquivo e aplicar com a Supabase CLI. Permissões entram em migration vazia criada pelo Drizzle Kit, com SQL escrito à mão (D34). O comando de geração será registrado no README da API pelo card #73. Para aplicar:
 
 ```bash
 npx supabase migration up --local
@@ -420,11 +421,11 @@ Quando houver autorização: separar ambientes dev/test/prod, verificar limites 
 
 ### Ordem interna
 
-1. **Fundação:** chave do provedor apenas em segredo do backend; adaptador de LLM em `src/services`; consentimento por ambiente e por usuário (IA01–IA03); tabela `ai_drafts` com RLS; logs de metadados e limites de uso (IA09, IA10).
+1. **Fundação:** chave do provedor apenas em segredo do backend; adaptador de LLM em `src/services`; consentimento por ambiente e por usuário (IA01–IA03); tabela `ai_drafts` com o filtro por ambiente do repositório; logs de metadados e limites de uso (IA09, IA10).
 2. **A3 — Sugestão de categoria:** baseada no histórico do ambiente; aceitar/corrigir. Menor risco, valida a arquitetura.
 3. **A1 — Lançamento em linguagem natural:** ferramentas `propose_*` que reutilizam as operações transacionais do backend e os schemas; rascunho → revisão → confirmação; perguntas em caso de ambiguidade.
 4. **A5 — Perguntas sobre as finanças:** ferramentas de consulta determinísticas (SQL) para números; `pgvector` + RAG apenas para localizar contexto textual; respostas citam período e base.
-5. **A2 — Comprovantes e faturas:** upload pelo backend, com RLS, limites de tipo/tamanho, extração para rascunho, deduplicação contra compras existentes, política de retenção.
+5. **A2 — Comprovantes e faturas:** upload pelo backend, com acesso por ambiente, limites de tipo/tamanho, extração para rascunho, deduplicação contra compras existentes, política de retenção.
 6. **A4 — Assistente de conciliação:** explicações e propostas de vínculo; nunca finaliza nem confirma transferência.
 7. **A6 — Servidor MCP:** OAuth com Supabase Auth, sessão/dispositivo aprovados, escopos `read`/`draft`, seleção de ambiente, revogação na tela de segurança, limites e auditoria.
 
