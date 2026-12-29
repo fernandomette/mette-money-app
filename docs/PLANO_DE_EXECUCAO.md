@@ -29,18 +29,18 @@
 |---|---|---|---|---|
 | 00 | Ambiente e repositório | **GitHub** (obrigatória), Docker (opcional) | Expo abre, Supabase local abre, 1º push feito | `local-00` |
 | 01 | Interface base e design system | — | Navegação mobile/desktop, typecheck e testes OK | `local-01` |
-| 02 | Autenticação, ambientes, Master, dispositivos | — (e-mail local de teste) | **Gate de segurança** T01–T05, T28, T29 | `local-02` |
+| 02 | Autenticação, ambientes, Master, dispositivos | — (e-mail local de teste) | **Gate de segurança** T01–T05, T28, T29, T33–T36 | `local-02` |
 | 03 | Cadastros e livro de movimentos | — | T14, T15, T18, T19, T26 | `local-03` |
 | 04 | Planejamento mensal | — | T06, T07, T27, T31 | `local-04` |
 | 05 | Cartões, faturas e parcelas | — | T08–T13, T18, T30 | `local-05` |
 | 06 | Conciliação, investimentos e câmbio | — | T16, T17, T20–T22 | `local-06` |
 | 07 | Dashboard, relatórios e alertas | — | T26, T30, T31 + projeção | `local-07` |
 | 08 | Backup XLSX e restauração | — | T23–T25, T32 | `local-08` |
-| 09 | Homologação local | — | T01–T32 todos verdes, sem segredos | `v0.1.0-local` |
+| 09 | Homologação local | — | T01–T36 todos verdes, sem segredos | `v0.1.0-local` |
 | 10 | Publicação futura | Supabase Cloud, Netlify, Registro.br/DNS, Resend (SMTP) | **Somente com sua autorização expressa** | — |
 | 11 | Inteligência artificial (LLM, RAG, MCP) | Provedor de LLM (proposta: Anthropic) | TIA01–TIA10 + T01–T05 nas superfícies de IA | — |
 
-**Regra de ouro:** uma etapa por vez → testes → documentação e changelog (`docs/changelog/`) → commit → push → só então a próxima. Decisões D01–D35 não mudam por conveniência técnica.
+**Regra de ouro:** uma etapa por vez → testes → documentação e changelog (`docs/changelog/`) → commit → push → só então a próxima. Decisões D01–D37 não mudam por conveniência técnica.
 
 > Nas etapas 01 a 09 **nenhuma conta nova** é necessária: tudo roda no seu computador (Expo Web + Supabase local + caixa de e-mail de teste do Supabase, chamada Inbucket/Mailpit).
 
@@ -136,15 +136,17 @@ Resumo do que será entregue em cada uma (detalhes completos no roadmap):
 TypeScript estrito, ESLint, scripts `lint`/`typecheck`/`test`; tokens de tema (#142D27, #14634D, #34D399…); rotas login/verificação/seleção de ambiente/tabs Início·Mensal·Lançar·Cartões·Contas/configurações; componentes de moeda (inteiros em centavos), formulários, estados vazio/loading/erro. Commit `feat: establish application shell and design system`.
 
 ### Etapa 02 — Segurança multiambiente ⚠️ etapa crítica
-Migrations de perfis, workspaces, membros, convites, autorizações de criação, dispositivos, desafios e eventos; `is_admin` protegido; RLS default deny; login só por convite; código por e-mail em novo navegador (usando a caixa de e-mail **local** do Supabase); prova técnica de que sessão sem dispositivo aprovado **não lê nada**. **Não avança sem o gate T01–T05, T28, T29.**
+Migrations de perfis, workspaces, membros, convites, autorizações de criação, dispositivos, desafios e eventos; `is_admin` protegido; RLS default deny; login só por convite; código por e-mail em novo navegador (usando a caixa de e-mail **local** do Supabase); prova técnica de que sessão sem dispositivo aprovado **não lê nada**. **Não avança sem o gate T01–T05, T28, T29 e T33–T36.**
 
 **Decisões de 28/12/2026** (detalhes na seção 1 da spec):
 
 - **D33:** todo acesso a dados segue app -> backend Node -> Drizzle -> PostgreSQL. O app usa o Supabase só para o login. Substitui a ideia anterior de backend obrigatório apenas "se RLS não garantir".
 - **D34:** as tabelas são descritas em TypeScript e o Drizzle Kit gera as migrations. Operações financeiras críticas são transações do Drizzle, no lugar de RPC.
 - **D35:** nada é apagado de verdade; toda linha tem autor e toda alteração fica em `audit_logs`.
+- **D36:** usuário -> várias companhias -> vários ambientes. O papel é da companhia, e o Master gerencia tudo sem ver dados financeiros.
+- **D37:** aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho, remover aparelho e restaurar backup.
 
-**Ordem dos cards na API:** #2, #3 e #4 (na `homolog`) -> **#73** (backend com Drizzle e usuário restrito) -> **#74** (exclusão lógica, autoria e auditoria) -> #5 -> #6 -> #8 -> #9 -> #10.
+**Ordem dos cards na API:** #2, #3, #4, #73 (backend com Drizzle), #74 (exclusão lógica e auditoria) e #5 (RLS), todos na `homolog` -> **#79** (companhias) -> #6 -> #8 -> #9 -> #10.
 
 > Provisionar seu usuário Master: feito diretamente no banco local por você, com procedimento privado fora do repositório.
 
@@ -167,14 +169,15 @@ Saldo disponível, competência × caixa, projeção, orçamento restante, alert
 Exportação completa com manifesto e checksum; importação validada (dry-run, preview, mesclar/novo/substituir), proteção contra formula injection; backup técnico PostgreSQL cifrado fora do Git.
 
 ### Etapa 09 — Homologação local
-T01–T32, build `npx expo export --platform web` servido localmente, revisão de segredos, recriação do banco do zero, teste de recuperação, acessibilidade. Tag `v0.1.0-local` só com sua aprovação.
+T01–T36, build `npx expo export --platform web` servido localmente, revisão de segredos, recriação do banco do zero, teste de recuperação, acessibilidade. Tag `v0.1.0-local` só com sua aprovação.
 
 ### Pontos que dependem de decisão sua ao longo do caminho
 1. Local do projeto (`C:\dev\mette-money` recomendado).
 2. Confirmação da D19 para parceladas (antes da etapa 05/07).
-3. Propostas conservadoras da seção 14 da spec (restauração por proprietário/admin, entrada direta com 1 ambiente, bloqueio de sobrepagamento de fatura).
+3. Propostas conservadoras da seção 14 da spec (restauração por administrador da companhia, bloqueio de sobrepagamento de fatura).
 4. Licença open-source (antes de tornar o repositório público, se for o caso).
 5. Exclusão definitiva de dados a pedido da pessoa (LGPD), antes da etapa 10. Até lá, nada é apagado de verdade (D35).
+6. Companhias (D36): quem pode excluir um ambiente ou passá-lo para outra companhia. Até lá, só se ativa ou desativa.
 
 ---
 
@@ -369,7 +372,7 @@ Domínios `.com.br` são gerenciados pelo **Registro.br** (ou por outro DNS que 
 | Separação em dois repositórios | Concluído (14/12/2026): `mette-money-app` (renomeado) e `mette-money-api` (novo), branches `main` e `homolog` protegidas, quadro Kanban único. Publicado na `main` pelos releases app #44 e API #56 | Rulesets, quadro e releases no GitHub | — |
 | 00 | **Concluída** (14/12/2026): Expo Web, Supabase local, GitHub público, verificador de segredos | Setup reproduzível + push | `local-00` |
 | 01 | **Concluída**: cards #8 a #20 e #51 na `main` (release de 25/12/2026, app #79); aceite conferido no navegador e no celular ([resultado](ACEITE_ETAPA_01.md)) | Navegação e testes base | `local-01` |
-| 02 | Em andamento (28/12/2026): na API, cards #61, #2, #3 e #4 na `homolog`; próximos: #73 e #74 (D33 a D35), depois #5 | Gate de segurança | `local-02` |
+| 02 | Em andamento (28/12/2026): na API, cards #61, #2, #3, #4, #73, #74 e #5 na `homolog`; próximo: #79 (companhias, D36), depois #6 | Gate de segurança | `local-02` |
 | 03 | Não iniciada | Livro consistente | `local-03` |
 | 04 | Não iniciada | Planejamento sem duplicidade | `local-04` |
 | 05 | Não iniciada | Faturas e parcelas | `local-05` |
@@ -379,4 +382,4 @@ Domínios `.com.br` são gerenciados pelo **Registro.br** (ou por outro DNS que 
 | 09 | Não iniciada | Homologação | `v0.1.0-local` |
 
 ### Próximo passo imediato
-1. Etapa 02, na API: card #73 (backend local com Drizzle e usuário restrito) e, em seguida, o #74.
+1. Etapa 02, na API: card #79 (companhias) e, em seguida, o #6 (cadastro por convite).

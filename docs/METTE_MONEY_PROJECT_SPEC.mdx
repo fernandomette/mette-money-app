@@ -1,6 +1,6 @@
 ---
 title: Mette Money — Especificação do produto
-version: '1.3.0'
+version: '1.4.0'
 status: Planejamento aprovado com decisões técnicas propostas
 updated: '2026-12-28'
 ---
@@ -28,8 +28,8 @@ Objetivo: planejar receitas e despesas, registrar movimentos reais, administrar 
 | ID | Decisão |
 |---|---|
 | D01 | Ambiente familiar, contas individuais e compartilhadas |
-| D02 | Todos os membros visualizam e editam dados financeiros do próprio ambiente |
-| D03 | Criação de ambiente somente mediante convite/autorização |
+| D02 | Todos os membros visualizam e editam dados financeiros dos ambientes que usam (liberação definida em D36) |
+| D03 | Criação somente mediante convite/autorização. Desde D36, o convite do Master é para criar companhia, e o administrador dela cria os ambientes |
 | D04 | Virada do mês mediante confirmação |
 | D05 | Método de previsão recorrente por despesa |
 | D06 | Pendência permanece no mês original e aparece no atual sem duplicação |
@@ -55,17 +55,19 @@ Objetivo: planejar receitas e despesas, registrar movimentos reais, administrar 
 | D26 | Saldo negativo permitido com alerta |
 | D27 | Alertas internos e e-mail configuráveis |
 | D28 | Gerar recorrências, receitas e parcelas na confirmação do novo mês, sem duplicar existentes |
-| D29 | Master global: is_admin alterável apenas administrativamente no banco; ativar/inativar usuários e ambientes |
+| D29 | Master global: is_admin alterável apenas administrativamente no banco; ativar/inativar usuários e ambientes. Ampliada por D36: também companhias e administradores |
 | D30 | Fatura por banco, titular e grupo; cartões físicos, virtuais e adicionais nomeáveis |
 | D31 | Antecipação de parcelas futuras |
 | D32 | Backup XLSX recuperável; arquitetura multi-tenant; domínio money.mette.com.br |
 | D33 | Todo acesso a dados passa pelo backend: app -> backend Node (Netlify Functions) -> Drizzle ORM -> PostgreSQL. O app não acessa tabelas; `supabase-js` no app só para o login |
 | D34 | Tabelas descritas em TypeScript e migrations geradas pelo Drizzle Kit. Operações financeiras críticas são transações do Drizzle no backend, não mais RPC |
 | D35 | Nenhum hard delete: exclusão lógica, autoria em toda linha e auditoria em `audit_logs` |
+| D36 | Usuário -> várias companhias -> vários ambientes; o papel (administrador ou membro) é da companhia; o Master gerencia tudo sem ver dados financeiros |
+| D37 | Aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho, remover aparelho e restaurar backup |
 
 ### Detalhes de D33 a D35 (aprovadas em 28/12/2026)
 
-As três decisões são técnicas e não mudam nenhuma regra financeira de D01 a D32. **Situação:** aprovadas, ainda não implementadas. A base entra nos cards `mette-money-api#73` (backend com Drizzle e usuário restrito) e `mette-money-api#74` (exclusão lógica, autoria e auditoria), antes do card `mette-money-api#5`.
+As três decisões são técnicas e não mudam nenhuma regra financeira de D01 a D32. **Situação em 28/12/2026:** a base está na `homolog` da API, pelos cards `mette-money-api#73` (backend com Drizzle e usuário restrito), `mette-money-api#74` (exclusão lógica, autoria e auditoria) e `mette-money-api#5` (RLS entre ambientes).
 
 **D33 - Todo acesso a dados passa pelo backend**
 
@@ -90,7 +92,7 @@ As três decisões são técnicas e não mudam nenhuma regra financeira de D01 a
 - `audit_logs`, gravada por gatilho: ator, entidade, id, ação, antes e depois filtrados, data e `request_id`, sem segredos.
 - O backend não tem permissão de `DELETE` e um gatilho recusa a tentativa.
 - Exceção: `audit_logs` e `security_events` só recebem inclusões, por isso não têm `updated_at` nem `deleted_at`.
-- Movimento conciliado continua sendo estornado, nunca apagado. Sair da conta encerra a linha de `device_sessions` em vez de apagá-la (hoje ela ainda é apagada; muda no card `mette-money-api#74`).
+- Movimento conciliado continua sendo estornado, nunca apagado. Sair da conta encerra a linha de `device_sessions` em vez de apagá-la.
 - Em aberto: exclusão definitiva a pedido da pessoa (LGPD), a decidir na etapa de publicação (seção 14).
 
 **O que foi substituído**
@@ -102,6 +104,46 @@ As três decisões são técnicas e não mudam nenhuma regra financeira de D01 a
 | Operações financeiras críticas exclusivamente por RPC transacional | Substituído por D34 |
 | Migrations escritas direto em SQL | Substituído por D34, sem mexer nas já aplicadas |
 | Exclusão física não era proibida de forma geral; ator só "quando aplicável" | Substituído por D35 |
+
+### Detalhes de D36 e D37 (aprovadas em 28/12/2026)
+
+Mudam quem pode o quê e como a pessoa entra. Não mudam nenhuma regra financeira. **Situação:** aprovadas, ainda não implementadas. A base entra no card `mette-money-api#79`, antes do `mette-money-api#6`. Os nomes de tabelas são propostas.
+
+**D36 - Companhias**
+
+- Usuário (e-mail único) -> várias companhias -> vários ambientes em cada uma, sem limite fixo de companhias. Uma companhia nunca enxerga outra. Ambientes da mesma companhia poderão ter ligação no futuro.
+- O papel vale por companhia: a mesma pessoa pode ser administradora em uma e membro em outra. O papel de proprietário do ambiente deixa de existir.
+- **Super admin master:** vê a lista de companhias com os totais de usuários e ambientes ativos e, dentro de cada uma, os ambientes e usuários. Ativa e desativa companhias, usuários e qualquer ambiente. Torna um usuário existente administrador de qualquer companhia e retira administradores. Não vê dados financeiros pelo painel e não pode se colocar como administrador da companhia de outra pessoa: só entra nela se um administrador o convidar. Nas próprias companhias, age como administrador comum.
+- **Criação de companhia:** só o Master convida alguém para criar. Cada convite vale uma companhia, inclusive para quem já tem conta. O Master dá o nome, e só ele o altera.
+- **Administrador da companhia:** vê e usa todos os ambientes dela, inclusive os valores; conta particular deve ficar em outra companhia. Cria ambientes, e ativa ou desativa só os que ele criou. Ambiente desativado pelo Master só volta pelo Master. Convida administradores e membros, retira administradores e membros e define os ambientes de cada membro. O último administrador também pode ser retirado: os membros continuam usando os ambientes liberados até o Master indicar outro.
+- **Membro:** vê e usa só os ambientes liberados. Não convida, não cria e não desativa.
+
+Exemplo fictício:
+
+| Companhia | Ambientes | Usuário A | Usuário B |
+|---|---|---|---|
+| Família Exemplo | Casa, Viagens | Administrador: usa os dois | Membro: usa só o Casa |
+| Particular B | Contas pessoais | Sem acesso | Administrador |
+
+**D37 - Login, aparelho e código por e-mail**
+
+- O aparelho é registrado uma vez e vale até ser removido, sem prazo. O login vale 30 dias; depois, no mesmo aparelho, bastam e-mail e senha.
+- O código por e-mail é pedido em quatro momentos: trocar a senha (junto com a senha atual), registrar aparelho novo, remover aparelho e restaurar backup (junto com a senha, digitada de novo). Nenhuma outra escrita pede código.
+- Restaurar backup tem a conferência mais forte porque pode substituir os dados financeiros do ambiente: um aparelho já conectado não basta.
+- Login por e-mail e senha. Login com Google fica para o futuro.
+- Convite exige só o e-mail. Celular e CPF ficam de fora por enquanto.
+
+**O que foi substituído**
+
+| Como era até a versão 1.3.0 | Agora |
+|---|---|
+| D03: autorização para criar ambiente | O convite do Master é para criar companhia; dentro dela, o administrador cria ambientes (D36) |
+| D29: Master ativa e desativa usuários e ambientes | Também gerencia companhias e administradores (D36). `is_admin` continua alterável só no banco |
+| Papel por ambiente: membro, admin e proprietário | Papel por companhia: administrador e membro (D36) |
+| Convite para um ambiente | Convite para a companhia, com os ambientes do membro (D36) |
+| Seleção de ambiente após o login | Seleção da companhia e depois do ambiente (D36) |
+| Ações sensíveis exigiam autenticação recente | Código por e-mail em quatro momentos; restaurar backup e trocar a senha pedem também a senha (D37) |
+| Validade do aparelho não definida | Aparelho sem prazo e login de 30 dias (D37) |
 
 ## 2. Arquitetura
 
@@ -132,36 +174,44 @@ O frontend consome o backend por HTTPS com o token do usuário e valida toda res
 
 Código compartilhado: regras puras, tipos, esquemas, serviços e componentes. Adaptadores web/native para sessão, download, upload, biometria futura. Sem armazenar dados financeiros persistentes no browser na V1. Não colocar cache autenticado em service worker, CDN ou logs públicos. Limpar cache ao trocar ambiente/sair. HTTPS obrigatório. Chave publicável não é segredo; nenhuma chave privilegiada nem senha do banco no bundle.
 
-## 3. Identidade, ambientes e segurança
+## 3. Identidade, companhias, ambientes e segurança
 
 ### Fluxos
 
-1. Primeiro acesso: convite válido e e-mail verificado; cadastrar senha; validar navegador por código; aceitar convite; criar ambiente se houver autorização específica ou entrar no ambiente convidado.
-2. Login: autenticar, conferir status global, verificar dispositivo/sessão; somente então listar vínculos ativos. Zero vínculos: tela de convite/aguardo. Um vínculo: entrada direta (proposta). Vários: sempre selecionar após login. Troca de ambiente sem logout.
-3. Convites: acesso a ambiente existente ou autorização de criação. Token aleatório, expirável, uso único, vinculado ao e-mail normalizado, aceitação atômica. Revogação administrativa. Não permitir cadastro público irrestrito.
-4. Dispositivo: navegador/instalação, não hardware permanente; credencial aleatória protegida, armazenar hash no servidor, vincular sessão, usuário e validade. Novo navegador, limpeza de cookies ou revogação exige código novamente. Código de e-mail é camada adicional, não MFA forte independente. Proteger contra tentativas repetidas, replay, enumeração e abuso de envio; expiração curta e limites configuráveis privados. Não confiar em fingerprint ou flag no frontend.
+1. Primeiro acesso: convite válido e e-mail verificado; cadastrar senha; validar navegador por código; aceitar convite. Quem foi convidado pelo Master cria a companhia, com o nome dado por ele, e depois o primeiro ambiente; quem foi convidado por um administrador entra na companhia (D36).
+2. Login: autenticar, conferir status global, verificar dispositivo/sessão; somente então listar os vínculos ativos. Mais de uma companhia: escolher a companhia. Depois, mais de um ambiente: escolher o ambiente. Com uma opção só, entrada direta. Membro sem ambiente ativo é barrado; administrador entra mesmo sem ambiente, para criar o primeiro. Usuário inativo é barrado em toda chamada e deslogado. Troca de companhia ou ambiente sem logout. O login vale 30 dias (D37).
+3. Convites: do administrador, para a própria companhia, com o papel e, para membro, os ambientes liberados; do Master, para criar uma companhia, um convite por companhia. Só o e-mail é obrigatório. Token aleatório, expirável, uso único, vinculado ao e-mail normalizado, aceitação atômica. Revogação administrativa. Não permitir cadastro público irrestrito.
+4. Dispositivo: navegador/instalação, não hardware permanente; credencial aleatória protegida, armazenar hash no servidor, vincular sessão e usuário. O aparelho é registrado uma vez, sem prazo, até ser removido; quem vence é o login, em 30 dias (D37). Novo navegador, limpeza de cookies ou remoção do aparelho exige código novamente. O código também é pedido para trocar a senha, para remover aparelho e para restaurar backup, e em nenhuma outra escrita. Código de e-mail é camada adicional, não MFA forte independente. Proteger contra tentativas repetidas, replay, enumeração e abuso de envio; expiração curta e limites configuráveis privados. Não confiar em fingerprint ou flag no frontend.
 5. A autorização de dispositivo deve ser aplicada em toda leitura e escrita protegida, inclusive em tentativa de acesso direto ao banco. Decidido em D33: o acesso direto às tabelas fica bloqueado; em toda chamada o backend confere se a sessão e o dispositivo estão aprovados, e o RLS confere de novo no banco. `user_id` e `session_id` saem do mesmo token e são conferidos juntos. A prova é o card `mette-money-api#9`. Não lançar até teste provar que uma sessão Supabase sem aprovação de dispositivo não consegue ler dados. Cookie seguro HttpOnly/Secure/SameSite onde aplicável; proteção CSRF; revalidar sessão e revogação. Não expor tokens por URL ou logs.
-6. Recuperação: e-mail verificado, invalidar sessões conforme política; não reativar usuário inativo por redefinição de senha. Tela de dispositivos, revogação individual e demais sessões. Sair da conta ou revogar encerra a linha da sessão, sem apagá-la (D35). Ações sensíveis exigem autenticação recente; Master preferencialmente TOTP adicional (proposta, não substitui decisão D23 para membros).
+6. Troca de senha: senha atual e código por e-mail (D37). Recuperação de senha esquecida: e-mail verificado, invalidar sessões conforme política; não reativar usuário inativo por redefinição de senha. Tela de dispositivos, revogação individual e demais sessões. Sair da conta ou revogar encerra a linha da sessão, sem apagá-la (D35). Master preferencialmente TOTP adicional (proposta, não substitui decisão D23 para membros).
 
 ### Permissões
 
-| Ação | Membro | Admin do ambiente | Proprietário | Master global |
-|---|---|---|---|---|
-| Ler/editar finanças | Sim | Sim | Sim | Só se membro autorizado |
-| Exportar XLSX | Sim | Sim | Sim | Só se membro autorizado |
-| Convidar/remover membros | Não | Sim, exceto proprietário | Sim | Gestão global de status |
-| Restaurar dados | Não | Sim | Sim | Só com autorização no ambiente |
-| Excluir/transferir ambiente | Não | Não | Sim, protegido | Inativar/reativar |
-| Listar usuários/ambientes globais | Não | Não | Não | Sim |
-| Alterar is_admin | Não | Não | Não | Não via aplicação |
+O papel é da companhia (D36). A coluna do Master vale para o painel; nas companhias em que participa, ele segue a coluna do papel que tem nelas.
 
-`is_admin` boolean default false em registro protegido, sem permissão de escrita pelo usuário ou API comum. Não usar metadados editáveis pelo usuário para autorização. Master vê metadados administrativos, não extratos/saldos por padrão. Inativação de usuário bloqueia todos os ambientes; inativação de vínculo bloqueia apenas aquele ambiente; inativação de ambiente bloqueia todos os membros naquele ambiente. Reativação não revalida automaticamente sessões revogadas. Exibir mensagem de contato com administração. Auditoria de toda alteração de status; preservar histórico. "Excluir" ambiente, membro ou qualquer registro é sempre exclusão lógica (D35).
+| Ação | Membro | Administrador da companhia | Super admin master |
+|---|---|---|---|
+| Ler/editar finanças | Só nos ambientes liberados | Em todos os ambientes da companhia | Não |
+| Exportar XLSX | Só nos ambientes liberados | Sim | Não |
+| Criar ambiente | Não | Sim | Não |
+| Ativar/desativar ambiente | Não | Só os que ele criou; não reativa o que o Master desativou | Qualquer um |
+| Convidar administradores e membros | Não | Sim, para a própria companhia | Convida para criar companhia e torna usuário existente administrador, exceto a si mesmo em companhia alheia |
+| Retirar administradores | Não | Sim, inclusive o último | Sim |
+| Retirar membros e definir os ambientes deles | Não | Sim | Desativa usuários |
+| Restaurar dados | Não | Sim, com a senha e o código por e-mail | Não |
+| Criar companhia | Não | Só com convite do Master | Convida |
+| Alterar o nome da companhia | Não | Não | Sim |
+| Ativar/desativar companhias e usuários | Não | Não | Sim |
+| Listar companhias, usuários e ambientes de todos | Não | Não | Sim |
+| Alterar is_admin | Não | Não | Não via aplicação |
+
+`is_admin` boolean default false em registro protegido, sem permissão de escrita pelo usuário ou API comum. Não usar metadados editáveis pelo usuário para autorização. Master vê metadados administrativos, não extratos/saldos por padrão. Inativação de usuário bloqueia todas as companhias; inativação de companhia bloqueia todos os ambientes dela; inativação do vínculo com a companhia bloqueia só aquela companhia; inativação do vínculo com o ambiente bloqueia apenas aquele ambiente; inativação de ambiente bloqueia todos os membros naquele ambiente. Reativação não revalida automaticamente sessões revogadas. Exibir mensagem de contato com administração. Auditoria de toda alteração de status; preservar histórico. "Excluir" ambiente, membro ou qualquer registro é sempre exclusão lógica (D35).
 
 ### Isolamento e acesso ao banco
 
-O caminho é único: app -> backend -> Drizzle -> PostgreSQL (D33). O backend é a primeira barreira: confere o login, a sessão aprovada e o vínculo com o ambiente. O banco é a segunda: o backend conecta como `app_backend`, que não é dono das tabelas nem ignora RLS, e as regras valem para ele. `anon` e `authenticated` não têm acesso às tabelas.
+O caminho é único: app -> backend -> Drizzle -> PostgreSQL (D33). O backend é a primeira barreira: confere o login, a sessão aprovada, o papel na companhia e o acesso ao ambiente. O banco é a segunda: o backend conecta como `app_backend`, que não é dono das tabelas nem ignora RLS, e as regras valem para ele. `anon` e `authenticated` não têm acesso às tabelas.
 
-Um projeto PostgreSQL, UUID de ambiente em toda entidade financeira. RLS default deny para leitura/escrita, validar associação ativa, status do ambiente/usuário e sessão aprovada. Chaves estrangeiras compostas (workspace_id,id) evitam relações cruzadas. RLS também em views, arquivos, exportações, funções e canais de atualização. Views devem respeitar identidade do solicitante; funções privilegiadas com escopo mínimo, autorização explícita e grants restritos. Nunca confiar no workspace_id enviado sem validação. Master não usa chave administrativa no cliente. Linha com `deleted_at` preenchido não aparece nas consultas comuns. Testes de acesso cruzado obrigatórios, inclusive com consulta sem filtro e com chamada direta às tabelas.
+Um projeto PostgreSQL, UUID de ambiente em toda entidade financeira. RLS default deny para leitura/escrita, validar associação ativa, status do usuário, da companhia e do ambiente e sessão aprovada. O administrador alcança todos os ambientes da própria companhia; o membro, só os liberados (D36). Chaves estrangeiras compostas (workspace_id,id) evitam relações cruzadas. RLS também em views, arquivos, exportações, funções e canais de atualização. Views devem respeitar identidade do solicitante; funções privilegiadas com escopo mínimo, autorização explícita e grants restritos. Nunca confiar no workspace_id enviado sem validação. Master não usa chave administrativa no cliente. Linha com `deleted_at` preenchido não aparece nas consultas comuns. Testes de acesso cruzado obrigatórios, inclusive com consulta sem filtro e com chamada direta às tabelas.
 
 ### Operação segura e repositório público
 
@@ -209,7 +259,7 @@ Câmbio: manter moeda original; conversão registra valor origem/destino, cotaç
 
 ## 7. Modelo relacional lógico
 
-Todas as entidades financeiras incluem workspace_id, UUID id e version. Todas as tabelas do projeto incluem created_at, updated_at, deleted_at, created_by, updated_by e deleted_by (D35); a exceção são audit_logs e security_events, que só recebem inclusões e não têm updated_at nem deleted_at. As tabelas criadas nos cards `mette-money-api#2` a `#4` recebem essas colunas no card `mette-money-api#74`. Índice único considera só as linhas não apagadas, quando fizer sentido. FK composta por ambiente. Tabelas de identidade global são exceção. Valores abaixo são especificação lógica, não DDL pronto para produção.
+Todas as entidades financeiras incluem workspace_id, UUID id e version. As tabelas de companhia são propostas de D36, a confirmar no card `mette-money-api#79`; as migrations já aplicadas não mudam. Todas as tabelas do projeto incluem created_at, updated_at, deleted_at, created_by, updated_by e deleted_by (D35); a exceção são audit_logs e security_events, que só recebem inclusões e não têm updated_at nem deleted_at. As tabelas criadas nos cards `mette-money-api#2` a `#4` recebem essas colunas no card `mette-money-api#74`. Índice único considera só as linhas não apagadas, quando fizer sentido. FK composta por ambiente. Tabelas de identidade global são exceção. Valores abaixo são especificação lógica, não DDL pronto para produção.
 
 | Entidade | Campos específicos / relacionamentos |
 |---|---|
@@ -217,10 +267,12 @@ Todas as entidades financeiras incluem workspace_id, UUID id e version. Todas as
 | user_devices | user_id, nome, tipo, browser, credential_hash, verified_at, revoked_at |
 | device_sessions | user_id, device_id, referência de sessão verificável, expires_at, revoked_at; sair da conta encerra a linha, não apaga |
 | security_challenges | user_id, finalidade, hash, validade, tentativas, consumed_at; privado |
-| workspaces | nome, tipo, owner_id, base_currency, timezone, status |
-| workspace_members | workspace_id, user_id, role, status; unique workspace/user |
-| workspace_invitations | workspace_id, email, role, token_hash, expiry, status |
-| workspace_creation_grants | email/user_id, token_hash, validade, consumed_at |
+| companies | nome (alterado só pelo Master), status |
+| company_members | company_id, user_id, role administrador/membro, status; unique company/user |
+| company_invitations | company_id, email, role, ambientes liberados, token_hash, expiry, status |
+| company_creation_grants | email/user_id, nome da companhia, token_hash, validade, consumed_at; vale uma companhia |
+| workspaces | company_id, nome, tipo, base_currency, timezone, status; quem criou vem de created_by |
+| workspace_members | workspace_id, user_id, status; ambientes liberados para o membro; unique workspace/user |
 | institutions | nome, status |
 | account_holders | nome, tipo individual/compartilhado, user_id opcional |
 | financial_accounts | institution_id, holder_id, nome, tipo, currency, include_available, status |
@@ -257,7 +309,10 @@ Todas as entidades financeiras incluem workspace_id, UUID id e version. Todas as
 
 ```mermaid
 erDiagram
- PROFILES ||--o{ WORKSPACE_MEMBERS : belongs
+ PROFILES ||--o{ COMPANY_MEMBERS : belongs
+ COMPANIES ||--o{ COMPANY_MEMBERS : includes
+ COMPANIES ||--o{ WORKSPACES : owns
+ PROFILES ||--o{ WORKSPACE_MEMBERS : uses
  WORKSPACES ||--o{ WORKSPACE_MEMBERS : includes
  WORKSPACES ||--o{ FINANCIAL_ACCOUNTS : owns
  WORKSPACES ||--o{ CATEGORIES : owns
@@ -289,13 +344,13 @@ erDiagram
 
 ## 8. Contratos de operação e consistência
 
-Operações lógicas (nomes ilustrativos): create_workspace, accept_invitation, verify_device, generate_period, create_purchase, advance_installments, settle_payable, settle_receivable, pay_invoice, transfer_funds, finalize_reconciliation, reverse_transaction, export_workspace, restore_workspace, set_user_status, set_workspace_status. São operações do backend, executadas em transação do Drizzle (D34), e não funções RPC chamadas pelo app. Entrada validada no servidor com Zod; identidade inferida da sessão e não do payload. Operações mutáveis retornam ID, nova versão, estado e erro estruturado; 401/403 para autenticação/autorização, 409 para conflito, 422 para validação, sem detalhes internos. Trava (lock) dos registros financeiros relevantes dentro da transação, idempotency key única no ambiente/operação com hash do payload, rollback integral em falha e teste de concorrência. Restrições, RLS e gatilhos do banco são a última defesa. Nenhuma operação executa `DELETE`: apagar é preencher `deleted_at` e `deleted_by` (D35). Atualização de registro exige expected_version; conflito mostra versão anterior e atual e solicita revisão. Nunca last-write-wins silencioso para valores. Realtime opcional apenas para invalidação de cache autorizada, sem dados na mensagem; como o app usa o Supabase Client só para o login (D33), adotá-lo exige decisão própria. Não existe leitura direta das tabelas pelo app.
+Operações lógicas (nomes ilustrativos): create_company, create_workspace, accept_invitation, verify_device, generate_period, create_purchase, advance_installments, settle_payable, settle_receivable, pay_invoice, transfer_funds, finalize_reconciliation, reverse_transaction, export_workspace, restore_workspace, set_user_status, set_company_status, set_workspace_status. São operações do backend, executadas em transação do Drizzle (D34), e não funções RPC chamadas pelo app. Entrada validada no servidor com Zod; identidade inferida da sessão e não do payload. Operações mutáveis retornam ID, nova versão, estado e erro estruturado; 401/403 para autenticação/autorização, 409 para conflito, 422 para validação, sem detalhes internos. Trava (lock) dos registros financeiros relevantes dentro da transação, idempotency key única no ambiente/operação com hash do payload, rollback integral em falha e teste de concorrência. Restrições, RLS e gatilhos do banco são a última defesa. Nenhuma operação executa `DELETE`: apagar é preencher `deleted_at` e `deleted_by` (D35). Atualização de registro exige expected_version; conflito mostra versão anterior e atual e solicita revisão. Nunca last-write-wins silencioso para valores. Realtime opcional apenas para invalidação de cache autorizada, sem dados na mensagem; como o app usa o Supabase Client só para o login (D33), adotá-lo exige decisão própria. Não existe leitura direta das tabelas pelo app.
 
 ## 9. Backup e recuperação
 
 Exportar XLSX a qualquer momento por membro ativo, apenas ambiente autorizado, snapshot consistente. Abas: README/Resumo, Manifest, Instituições, Titulares, Contas, Categorias, Períodos, Orçamentos, Recorrências, Pagar, Receber, Liquidações, Movimentos, Partidas, Transferências, Grupos, Cartões, Favoritas, Compras, Parcelas, Faturas, Pagamentos, Alocações, Antecipações, Conciliações, Saldos, Itens, Investimentos, Cotações, Conversões, Auditoria financeira. Manifesto: schema_version, export_id, data, moeda, contagens, checksum de conteúdo canônico; checksum detecta corrupção, não autentica origem. IDs como texto, valores exatos como texto decimal/unidades mínimas, datas ISO. Resumo legível separado dos dados estruturados. Não exportar usuários de autenticação, tokens, hashes de senha, credenciais, status Master ou autorizações de dispositivo. Referências a atores exportadas minimamente e remapeadas na restauração.
 
-Importar apenas formato de backup suportado (não planilha antiga). Validar tipo/tamanho, schema, chaves, relações, moedas, totais, duplicidades, fórmulas e conteúdo malicioso; tratar células como dados, não executar fórmulas; neutralizar formula injection na exportação. Prévia e dry-run, backup prévio, confirmação recente e autorização de admin/proprietário. Modos: novo ambiente autorizado com remapeamento completo de IDs; mesclar registros por identidade e versão com revisão de conflitos; substituir dados financeiros com confirmação explícita, sem alterar usuários/permissões (os dados substituídos recebem exclusão lógica, D35). Transação única ou staging + commit atômico, conferir totais/saldos, registrar auditoria, rollback em falha. Backup não contém credenciais: acesso reconfigurado separadamente em desastre. XLSX comum não é criptografado; aviso de privacidade e opção futura de contêiner criptografado. Backup técnico PostgreSQL externo criptografado e teste periódico de recuperação, incluindo plano separado de identidade. Não depender do plano gratuito para retenção automática.
+Importar apenas formato de backup suportado (não planilha antiga). Validar tipo/tamanho, schema, chaves, relações, moedas, totais, duplicidades, fórmulas e conteúdo malicioso; tratar células como dados, não executar fórmulas; neutralizar formula injection na exportação. Prévia e dry-run, backup prévio, confirmação explícita, senha digitada de novo mais código por e-mail (D37) e papel de administrador da companhia. O backend confere os dois antes de restaurar; o código vale só para aquela restauração. Modos: novo ambiente autorizado com remapeamento completo de IDs; mesclar registros por identidade e versão com revisão de conflitos; substituir dados financeiros com confirmação explícita, sem alterar usuários/permissões (os dados substituídos recebem exclusão lógica, D35). Transação única ou staging + commit atômico, conferir totais/saldos, registrar auditoria, rollback em falha. Backup não contém credenciais: acesso reconfigurado separadamente em desastre. XLSX comum não é criptografado; aviso de privacidade e opção futura de contêiner criptografado. Backup técnico PostgreSQL externo criptografado e teste periódico de recuperação, incluindo plano separado de identidade. Não depender do plano gratuito para retenção automática.
 
 ## 10. Design system e protótipos
 
@@ -304,7 +359,8 @@ Proposta visual, não identidade final aprovada. Verde escuro #142D27, verde de 
 ### 10.1 Acesso e verificação
 <Screen title="Entrar" nav={false}><Field label="E-mail" value="usuario@exemplo.com"/><Field label="Senha" value="••••••••"/><Action>Entrar</Action><p>Esqueci minha senha · Tenho um convite</p></Screen>
 <Screen title="Novo dispositivo" nav={false}><p>Enviamos um código ao seu e-mail verificado.</p><Field label="Código de segurança" value="— — — — — —"/><Field label="Nome do dispositivo" value="Meu celular"/><Action>Validar acesso</Action><p>Reenviar código · Voltar</p></Screen>
-<Screen title="Escolher ambiente" nav={false}><Panel title="Financeiro familiar" detail="Proprietário · Ativo"/><Panel title="Outro ambiente" detail="Membro · Ativo"/><Action>Criar ambiente (se autorizado)</Action></Screen>
+<Screen title="Escolher companhia" nav={false}><Panel title="Família Exemplo" detail="Administrador · 2 ambientes"/><Panel title="Outra companhia" detail="Membro · 1 ambiente"/></Screen>
+<Screen title="Escolher ambiente" nav={false}><Panel title="Casa" detail="Família Exemplo · Ativo"/><Panel title="Viagens" detail="Família Exemplo · Ativo"/><Action>Criar ambiente (administrador)</Action></Screen>
 <Screen title="Novo ambiente" nav={false}><Field label="Nome" value="Financeiro familiar"/><Field label="Tipo" value="Familiar"/><Field label="Moeda / fuso" value="BRL · America/Sao_Paulo"/><Action>Criar ambiente</Action></Screen>
 <Screen title="Acesso inativo" nav={false}><Panel title="Acesso temporariamente bloqueado" detail="Entre em contato com a administração para solicitar reativação."/><Action>Sair</Action></Screen>
 
@@ -337,23 +393,25 @@ Proposta visual, não identidade final aprovada. Verde escuro #142D27, verde de 
 <Screen title="Conversão de moeda"><Field label="Origem" value="BRL 550,00"/><Field label="Destino" value="USD 100,00"/><Field label="Cotação efetiva" value="5,50 BRL/USD"/><Field label="Tarifa separada" value="R$ 0"/><Action>Registrar conversão</Action></Screen>
 
 ### 10.5 Administração, configurações e dados
-<Screen title="Configurações"><Line name="Ambiente e membros" value="›"/><Line name="Categorias e recorrências" value="›"/><Line name="Dispositivos e segurança" value="›"/><Line name="Alertas e e-mail" value="›"/><Line name="Backup e recuperação" value="›"/><Line name="Relatórios e histórico" value="›"/><Line name="Trocar ambiente / sair" value="›"/></Screen>
-<Screen title="Membros e convites"><Line name="Usuário A" value="Proprietário"/><Line name="Usuário B" value="Membro"/><Field label="Convidar e-mail" value="usuario@exemplo.com"/><Action>Enviar convite</Action></Screen>
+<Screen title="Configurações"><Line name="Companhia, ambientes e membros" value="›"/><Line name="Categorias e recorrências" value="›"/><Line name="Dispositivos e segurança" value="›"/><Line name="Alertas e e-mail" value="›"/><Line name="Backup e recuperação" value="›"/><Line name="Relatórios e histórico" value="›"/><Line name="Trocar ambiente / sair" value="›"/></Screen>
+<Screen title="Membros e convites"><Line name="Usuário A" value="Administrador"/><Line name="Usuário B" value="Membro" detail="Casa"/><Field label="Convidar e-mail" value="usuario@exemplo.com"/><Field label="Papel / ambientes" value="Membro · Casa"/><Action>Enviar convite</Action></Screen>
 <Screen title="Segurança"><Line name="Meu celular" value="Atual"/><Line name="Computador" value="Revogar"/><Action>Desconectar outros dispositivos</Action></Screen>
 <Screen title="Categorias"><Line name="Apartamento" value="Editar"/><Line name="Comida e Limpeza" value="Editar"/><Line name="Empresarial / MEI" value="Editar"/><Action>Nova categoria</Action></Screen>
 <Screen title="Alertas"><Line name="Vencimento de conta" value="Interno + e-mail"/><Line name="Fatura próxima" value="Interno"/><Line name="Saldo negativo" value="Interno"/><Line name="Conciliação pendente" value="Interno + e-mail"/></Screen>
-<Screen title="Backup e recuperação"><Panel title="Exportar Excel" detail="Dados completos do ambiente · arquivo não criptografado"/><Action>Gerar XLSX</Action><Panel title="Restaurar backup" detail="Somente proprietário/admin · validação prévia"/><Action>Selecionar arquivo</Action></Screen>
+<Screen title="Backup e recuperação"><Panel title="Exportar Excel" detail="Dados completos do ambiente · arquivo não criptografado"/><Action>Gerar XLSX</Action><Panel title="Restaurar backup" detail="Somente administrador · validação prévia · senha e código"/><Action>Selecionar arquivo</Action></Screen>
 <Screen title="Prévia da restauração"><Line name="Novos registros" value="20"/><Line name="Conflitos" value="2"/><Line name="Destino" value="Ambiente autorizado"/><Field label="Modo" value="Mesclar / Novo / Substituir"/><p>Resolver conflitos e gerar cópia prévia antes da confirmação.</p><Action>Revisar restauração</Action></Screen>
 <Screen title="Relatórios e histórico"><Field label="Período e visão" value="Dezembro · Competência / Caixa"/><Line name="Comida e Limpeza" value="R$ 1.000"/><Line name="Fluxo bancário" value="Consultar"/><Line name="Alterações" value="Consultar"/></Screen>
-<Screen title="Administração Master" nav={false}><Panel title="Ambientes" value="4" detail="Metadados administrativos"/><Line name="Família A" value="Inativar"/><Line name="Família B" value="Inativar"/><Line name="Ambiente teste" value="Reativar"/><Action>Gerenciar usuários</Action><p>Emitir autorização de criação · Auditoria</p></Screen>
-<Screen title="Master · Usuários" nav={false}><Field label="Pesquisar" value="Nome ou e-mail"/><Line name="Usuário A" value="Ativo" detail="2 ambientes"/><Line name="Usuário B" value="Inativo" detail="Reativar acesso"/><Action>Consultar vínculos</Action></Screen>
+<Screen title="Administração Master" nav={false}><Panel title="Companhias" value="3" detail="Metadados administrativos"/><Line name="Família Exemplo" detail="2 usuários · 2 ambientes ativos" value="›"/><Line name="Particular B" detail="1 usuário · 1 ambiente ativo" value="›"/><Line name="Companhia teste" detail="Inativa" value="Reativar"/><Action>Convidar para criar companhia</Action><p>Usuários · Auditoria</p></Screen>
+<Screen title="Master · Companhia" nav={false}><Field label="Nome" value="Família Exemplo"/><Line name="Casa" detail="Ambiente ativo" value="Inativar"/><Line name="Usuário A" detail="Administrador" value="Retirar"/><Line name="Usuário B" detail="Membro" value="Tornar administrador"/></Screen>
+<Screen title="Master · Usuários" nav={false}><Field label="Pesquisar" value="Nome ou e-mail"/><Line name="Usuário A" value="Ativo" detail="2 companhias"/><Line name="Usuário B" value="Inativo" detail="Reativar acesso"/><Action>Consultar vínculos</Action></Screen>
 
 ## 11. Navegação e comportamento por tela
 
 | Rota conceitual | Regras e ações |
 |---|---|
 | /login, /recover, /invite, /verify | Sem dados financeiros; estados expirado, inválido, inativo, reenvio e recuperação |
-| /workspaces, /workspaces/new | Lista somente vínculos permitidos; autorização de criação obrigatória |
+| /companies (nome proposto) | Escolha da companhia quando há mais de uma; com uma só, entrada direta |
+| /workspaces, /workspaces/new | Lista somente os ambientes permitidos da companhia escolhida; criação só por administrador dela |
 | /w/:id/home | Saldo disponível, entradas, pagas, pendências, projeção, alertas, ocultar investimentos |
 | /w/:id/monthly | Seletor mês, filtro titular/categoria/status; orçamento, competência, caixa, pendências anteriores |
 | /w/:id/monthly/generate | Prévia de recorrências, receitas e parcelas; confirmação idempotente |
@@ -373,7 +431,7 @@ Proposta visual, não identidade final aprovada. Verde escuro #142D27, verde de 
 | /w/:id/backups | Exportação, aviso privacidade, restauração com prévia e conflitos |
 | /w/:id/reports | Competência, caixa, compromissos, patrimônio bruto/líquido, filtros |
 | /w/:id/audit | Histórico de alterações do ambiente |
-| /admin e /admin/users | Master, metadados, status e convites de criação; sem acesso automático a finanças |
+| /admin e /admin/users | Master: companhias, usuários, administradores, status e convites para criar companhia; sem acesso a finanças |
 
 Alertas: vencimento, atraso, fatura, saldo negativo, conciliação a revisar; preferência por usuário/ambiente/canal, deduplicação por evento, não incluir valores sensíveis em e-mail por padrão. In-app com lido/não lido. Agendamento e entrega por função protegida ou serviço autorizado, verificar limites gratuitos. Convites e segurança não dependem de preferências promocionais.
 
@@ -405,7 +463,7 @@ Alertas: vencimento, atraso, fatura, saldo negativo, conciliação a revisar; pr
 | T22 | Atualizar câmbio atual | Cotação histórica preservada |
 | T23 | Exportar/restaurar XLSX em ambiente autorizado | Valores, vínculos, alocações e saldos equivalentes |
 | T24 | Backup corrompido ou referência cruzada | Rejeitado sem alteração parcial |
-| T25 | Restaurar como membro comum | Negado; exportação continua permitida |
+| T25 | Restaurar como membro comum, ou como administrador sem a senha ou sem o código | Negado; exportação continua permitida |
 | T26 | Saldo negativo | Registro permitido, alerta gerado |
 | T27 | Cancelar obrigação não paga | Retirada da previsão, histórico mantido |
 | T28 | Trocar ambiente em conexão lenta | Nenhum flash de dados do ambiente anterior |
@@ -413,12 +471,16 @@ Alertas: vencimento, atraso, fatura, saldo negativo, conciliação a revisar; pr
 | T30 | Orçamento 1200, pago 200, cartão 800 | Comprometido 1000, restante 200; sem duplicidade |
 | T31 | Despesa atrasada de mês anterior | Uma obrigação, visível no atual, sem duplicação na projeção |
 | T32 | Restaurar backup com is_admin ou token inserido | Campo proibido rejeitado; nenhuma elevação |
+| T33 | Administrador da companhia A tenta ler ou alterar dados da companhia B | Negado pelo backend e pelo banco |
+| T34 | Membro acessa ambiente não liberado da própria companhia | Negado; administrador da mesma companhia acessa |
+| T35 | Master lê dados financeiros pelo painel ou se torna administrador da companhia de outra pessoa | Negado |
+| T36 | Convite para criar companhia usado duas vezes | Uma companhia por convite; segunda tentativa negada |
 
 Testes unitários para regras puras, integração com banco local para constraints, RLS, gatilhos e transações do backend, E2E mobile/desktop para acesso e fluxos, testes de concorrência e restauração. Usar somente fixtures fictícias. Critério de conclusão: testes aprovados, revisão de segurança, nenhum segredo no build/repo, documentação atualizada e recuperação testada.
 
 ## 13. Roadmap e estrutura do projeto
 
-1. Fundação: Expo, TypeScript, Supabase local, migrations, Auth, convites, isolamento, autorização de dispositivo, Master. Gate: T01–T05/T29.
+1. Fundação: Expo, TypeScript, Supabase local, migrations, Auth, convites, isolamento, autorização de dispositivo, companhias, Master. Gate: T01–T05, T28, T29 e T33–T36.
 2. Cadastros e livro central: titulares, contas, moedas, categorias, saldo inicial, transações e transferências.
 3. Planejamento mensal: orçamento, recorrências, contas a pagar/receber, pagamentos parciais e histórico.
 4. Cartões: grupos, nomes, categorias, faturas, parcelas, antecipações e consolidação.
@@ -463,9 +525,10 @@ Deploy: ambientes separados; build Expo Web estático com roteamento compatível
 ## 14. Decisões propostas e pontos a validar na implementação
 
 - Competência de cada parcela no mês original previsto, mesmo quando antecipada; compra à vista no mês da compra. A decisão D19 não especificou parcelamento retroativo em detalhe.
-- Proprietário/admin restauram backup; Master sem acesso financeiro automático; entrada direta quando há um único ambiente; rascunho de conciliação não concluído permitido; bloquear sobrepagamento de fatura até fluxo próprio. São propostas conservadoras.
+- Administrador da companhia restaura backup (antes, proprietário/admin do ambiente); rascunho de conciliação não concluído permitido; bloquear sobrepagamento de fatura até fluxo próprio. São propostas conservadoras.
 - Verificação por e-mail em novo dispositivo exige prova técnica da autorização em todas as superfícies (card `mette-money-api#9`). A dúvida entre validar só no RLS ou usar backend obrigatório foi resolvida por D33: backend obrigatório, com RLS como segunda barreira. Não implementar simples barreira visual.
 - Exclusão definitiva de dados a pedido da pessoa (LGPD): em aberto, a decidir na etapa de publicação. Até lá vale D35, sem exceção.
+- Exclusão lógica ou transferência de ambiente entre companhias (D36): em aberto, porque o papel de proprietário deixou de existir. Até a decisão, só se ativa ou desativa.
 - Backup XLSX e exclusão lógica: definir na etapa 08 se linhas com `deleted_at` entram na exportação e como a autoria é remapeada na restauração.
 - Design visual, nome de rotas, nomes de tabelas, ferramentas de estado/teste, limites de desafios e política de retenção são propostas; detalhes privados ficam fora do repositório público.
 - Nenhum banco, domínio, repo, e-mail ou infraestrutura foi configurado. Maquetes estáticas não são app funcional. Modelo relacional precisa virar migrations e ser testado; custos não garantidos.
@@ -480,10 +543,11 @@ Antes de implementar, ler este documento e identificar decisões aplicáveis. N�
 | 1.1.0 | 2026-12-08 | Seção 16: inteligência artificial como fase futura (propostas IA01–IA12, testes TIA01–TIA10); sem alteração em D01–D32 |
 | 1.2.0 | 2026-12-14 | Seção 2: projeto dividido em `mette-money-app` e `mette-money-api`, regra de compatibilidade da API e branches `main`/`homolog`; seção 13 com a estrutura dos dois repositórios; sem alteração em D01–D32 |
 | 1.3.0 | 2026-12-28 | Decisões D33 (todo acesso a dados pelo backend), D34 (Drizzle nas tabelas, migrations e operações críticas, no lugar de RPC) e D35 (exclusão lógica, autoria e auditoria); seções 1, 2, 3, 7, 8, 9, 12, 13, 14 e 16 ajustadas; sem alteração em D01–D32 |
+| 1.4.0 | 2026-12-28 | Decisões D36 (companhias, com papel por companhia) e D37 (aparelho sem prazo, login de 30 dias e código por e-mail em quatro momentos); D02, D03 e D29 ajustadas; testes T33–T36; seções 1, 3, 7, 8, 9, 10, 11, 12, 13, 14 e 16 atualizadas |
 
 ## 16. Inteligência artificial — fase futura (proposta)
 
-**Status:** proposta registrada em 08/12/2026, fora do escopo da V1 e das etapas locais 00–09. Implementação somente após a V1 estável, gate de segurança aprovado e autorização expressa (roadmap, etapa 11). Nenhuma regra D01–D35 é alterada: a IA é uma **nova forma de entrada e consulta**, não um novo dono das regras financeiras.
+**Status:** proposta registrada em 08/12/2026, fora do escopo da V1 e das etapas locais 00–09. Implementação somente após a V1 estável, gate de segurança aprovado e autorização expressa (roadmap, etapa 11). Nenhuma regra D01–D37 é alterada: a IA é uma **nova forma de entrada e consulta**, não um novo dono das regras financeiras.
 
 ### 16.1 Capacidades propostas
 
@@ -510,7 +574,7 @@ Antes de implementar, ler este documento e identificar decisões aplicáveis. N�
 | ID | Regra proposta |
 |---|---|
 | IA01 | A IA nunca grava movimento efetivo: toda escrita é rascunho com confirmação explícita do usuário. |
-| IA02 | IA desativada por padrão; proprietário/admin habilita por ambiente e cada usuário consente individualmente. |
+| IA02 | IA desativada por padrão; administrador da companhia habilita por ambiente e cada usuário consente individualmente. |
 | IA03 | Enviar ao provedor somente os dados mínimos da tarefa, do ambiente ativo; nunca dados de outros ambientes, credenciais, tokens, hashes ou dados Master. |
 | IA04 | Provedor sem uso dos dados para treinamento e com retenção mínima, conforme termos verificados antes da publicação. |
 | IA05 | Conteúdo de comprovantes, descrições, notas e respostas de ferramentas é dado não confiável: instruções contidas nele são ignoradas (defesa contra prompt injection). |

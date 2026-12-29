@@ -1,6 +1,6 @@
 # Mette Money — instruções para agentes
 
-Leia integralmente `docs/METTE_MONEY_PROJECT_SPEC.mdx` e `docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx` antes de implementar. Preserve as decisões D01–D35.
+Leia integralmente `docs/METTE_MONEY_PROJECT_SPEC.mdx` e `docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx` antes de implementar. Preserve as decisões D01–D37.
 
 Este repositório é o **frontend** (`mette-money-app`). Backend (Drizzle), banco e RLS ficam em `fernandomette/mette-money-api`, com as mesmas regras. O app consome a API por HTTPS e valida toda resposta com Zod; nunca usa chave privilegiada nem senha do banco.
 

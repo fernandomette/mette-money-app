@@ -1,13 +1,13 @@
 ---
 title: Mette Money — Guia de implementação local
-version: '1.3.0'
+version: '1.4.0'
 updated: '2026-12-28'
 status: Planejamento de desenvolvimento
 ---
 
 # Mette Money — Ordem recomendada de implementação
 
-> Guia operacional complementar a `METTE_MONEY_PROJECT_SPEC.mdx`, versão 1.3.0. O código é dividido em dois repositórios: `mette-money-app` (frontend e documentação) e `mette-money-api` (backend com Drizzle, banco e RLS). Tarefas de banco e de backend são feitas na API; telas, no app. A especificação define o produto; este arquivo define como construí-lo, em qual ordem e quando considerar cada etapa concluída.
+> Guia operacional complementar a `METTE_MONEY_PROJECT_SPEC.mdx`, versão 1.4.0. O código é dividido em dois repositórios: `mette-money-app` (frontend e documentação) e `mette-money-api` (backend com Drizzle, banco e RLS). Tarefas de banco e de backend são feitas na API; telas, no app. A especificação define o produto; este arquivo define como construí-lo, em qual ordem e quando considerar cada etapa concluída.
 
 export const Stage = ({number,title,children}) => <div style={{border:'1px solid #ccdcd5',borderRadius:12,padding:16,margin:'12px 0',borderLeft:'5px solid #14634d'}}><strong style={{color:'#14634d'}}>ETAPA {number}</strong><h3 style={{margin:'8px 0'}}>{title}</h3>{children}</div>;
 
@@ -28,7 +28,7 @@ flowchart TD
  D --> H[Backup privado fora do Git]
 ```
 
-**Regra de execução:** uma etapa por vez, com testes, documentação e commit antes de iniciar a próxima. Segurança e livro financeiro vêm antes do dashboard definitivo. Não substituir as regras aprovadas D01–D35 por conveniência técnica.
+**Regra de execução:** uma etapa por vez, com testes, documentação e commit antes de iniciar a próxima. Segurança e livro financeiro vêm antes do dashboard definitivo. Não substituir as regras aprovadas D01–D37 por conveniência técnica.
 
 | Ordem | Entrega | Dependência | Marco Git sugerido |
 |---|---|---|---|
@@ -177,17 +177,18 @@ Substituir o placeholder pela URL real apenas no terminal. Se `origin` já exist
 
 ### Ordem dos cards
 
-Atualizada em 28/12/2026, com as decisões D33 a D35. Na `mette-money-api`:
+Atualizada em 28/12/2026, com as decisões D33 a D37. Na `mette-money-api`:
 
 | Ordem | Card | Entrega | Situação em 28/12/2026 |
 |---|---|---|---|
 | 1 | #61, #2, #3 e #4 | CI; perfis; ambientes, membros e convites; dispositivos e eventos de segurança | Na `homolog` |
-| 2 | #73 | Backend local com Drizzle e usuário restrito `app_backend` (D33, D34) | A fazer |
-| 3 | #74 | Exclusão lógica, autoria e auditoria (D35) | A fazer, depende do #73 |
-| 4 | #5 | RLS default deny e chaves compostas por ambiente | A fazer, depende do #73 e do #74 |
-| 5 | #6, #8, #9 e #10 | Cadastro por convite, código por e-mail, prova do dispositivo aprovado e gate | A fazer, nesta ordem |
+| 2 | #73 | Backend local com Drizzle e usuário restrito `app_backend` (D33, D34) | Na `homolog` |
+| 3 | #74 | Exclusão lógica, autoria e auditoria (D35) | Na `homolog` |
+| 4 | #5 | RLS default deny e chaves compostas por ambiente | Na `homolog` |
+| 5 | #79 | Companhias e papéis por companhia (D36) | A fazer |
+| 6 | #6, #8, #9 e #10 | Cadastro por convite, código por e-mail, prova do dispositivo aprovado e gate | A fazer, nesta ordem |
 
-Os cards #73 e #74 vêm antes do #5 porque as regras de RLS são escritas para o usuário do backend e já consideram as linhas apagadas.
+Os cards #73 e #74 vêm antes do #5 porque as regras de RLS são escritas para o usuário do backend e já consideram as linhas apagadas. O #79 vem antes do #6 porque o convite passa a ser para a companhia.
 
 ### Ordem interna
 
@@ -195,15 +196,15 @@ Os cards #73 e #74 vêm antes do #5 porque as regras de RLS são escritas para o
 1. Criar migrations de perfis, status global, `workspaces`, `workspace_members`, convites, autorizações de criação, dispositivos e eventos de segurança, seguindo a seção 7 da especificação. Essas migrations, já aplicadas, não mudam: as próximas são geradas pelo Drizzle Kit a partir das tabelas em TypeScript (D34), e as colunas de exclusão lógica e autoria entram por migration nova (D35).
 2. Separar `is_admin` em registro protegido, default false, sem escrita pela API comum. Provisionamento Master apenas por acesso administrativo autorizado ao banco; procedimento privado fora deste documento. Não expor lista global a membros.
 3. Ativar RLS default deny, com regras para o usuário `app_backend`; `anon` e `authenticated` seguem sem acesso às tabelas. Validar usuário, vínculo, ambiente ativo e autorização da sessão. Usar constraints compostas para impedir relações cruzadas. Aplicar proteção às funções, views, arquivos e canais de atualização.
-4. Implementar login e cadastro somente mediante convite, pelo backend e em transação do Drizzle (a função `private.aceitar_convite` é substituída aqui), aceitação única vinculada a e-mail, criação de ambiente mediante autorização e seleção obrigatória quando houver múltiplos ambientes.
-5. Implementar e-mail de código para novos navegadores usando caixa de e-mail local. Desafio com validade, tentativas limitadas, uso único e proteção contra replay. Não registrar código ou token em logs.
+4. Implementar login e cadastro somente mediante convite, pelo backend e em transação do Drizzle (a função `private.aceitar_convite` é substituída aqui), aceitação única vinculada a e-mail. O convite é para a companhia ou, vindo do Master, para criar uma (D36). Seleção da companhia e depois do ambiente quando houver mais de uma opção.
+5. Implementar o código por e-mail usando a caixa de e-mail local, para registrar aparelho novo, remover aparelho e trocar a senha (D37). A restauração de backup, na etapa 08, usa o mesmo mecanismo. Desafio com validade, tentativas limitadas, uso único e proteção contra replay. Não registrar código ou token em logs.
 6. Fazer prova técnica de vinculação da aprovação à sessão autenticada. A escolha entre RLS e backend foi resolvida por D33: o acesso direto fica bloqueado, o backend confere sessão e dispositivo em toda chamada e o RLS confere de novo. Não liberar uma API apenas porque a tela de verificação funciona.
-7. Implementar gerenciamento de sessões, revogação, troca de ambiente com limpeza de cache, recuperação de conta e painel Master de metadados/status. Master não lê dados financeiros automaticamente.
+7. Implementar gerenciamento de sessões, revogação, troca de ambiente com limpeza de cache, recuperação de conta e painel Master de companhias, usuários e status (D36). Master não lê dados financeiros automaticamente.
 8. Implementar auditoria administrativa, sobre a tabela `audit_logs` do card #74, e testes de inativação com sessão aberta; reativação não restaura sessões revogadas.
 
 ### Gate de segurança obrigatório
 
-Testar T01–T05, T28 e T29 do documento principal. Criar dois usuários, dois ambientes e um usuário autorizado a ambos, todos fictícios. Testar chamadas diretas com sessão não aprovada, usuário inativo, workspace alheio, convite reutilizado e tentativa de alterar `is_admin`. Nenhum dado protegido poderá ser retornado.
+Testar T01–T05, T28, T29 e T33–T36 do documento principal. Criar duas companhias, dois ambientes em uma delas e usuários com papéis diferentes em cada companhia, todos fictícios. Testar chamadas diretas com sessão não aprovada, usuário inativo, companhia e workspace alheios, convite reutilizado e tentativa de alterar `is_admin`. Nenhum dado protegido poderá ser retornado.
 
 Não avançar se esse gate falhar. Commit `feat: enforce authentication and tenant isolation`.
 
@@ -281,7 +282,7 @@ Não avançar se esse gate falhar. Commit `feat: enforce authentication and tena
 1. Escolher biblioteca XLSX mantida e compatível com a plataforma. Exportar snapshot consistente, manifesto versionado, IDs como texto, valores exatos, relações e resumo legível conforme seção 9 da especificação.
 2. Permitir exportação por todos os membros ativos do ambiente. Excluir credenciais, tokens, Master, autorização de dispositivos e dados de outros ambientes.
 3. Validar planilha importada como dado não confiável: tamanho, estrutura, fórmulas, tipos, referências, moedas, checksums e duplicidades. Neutralizar formula injection. Não executar fórmulas.
-4. Implementar dry-run e preview; restaurar em novo ambiente autorizado, mesclar com revisão de conflitos, substituir com confirmação explícita e exclusão lógica dos dados substituídos (D35). Restringir restauração a administrador/proprietário; exigir backup prévio e autorização recente.
+4. Implementar dry-run e preview; restaurar em novo ambiente autorizado, mesclar com revisão de conflitos, substituir com confirmação explícita e exclusão lógica dos dados substituídos (D35). Restringir restauração ao administrador da companhia (D36); exigir backup prévio, confirmação explícita, a senha digitada de novo e o código por e-mail (D37).
 5. Executar restauração transacional, remapear relações e conferir todos os saldos, faturas e alocações. Não restaurar credenciais nem elevar privilégios.
 6. Criar tela Dados e backups, status, histórico, instrução sobre arquivo XLSX não criptografado e aviso de privacidade.
 7. Documentar backup técnico do PostgreSQL e recuperação de identidade separadamente. Testar restauração em instância descartável. Guardar backups cifrados fora do Git.
@@ -292,7 +293,7 @@ Não avançar se esse gate falhar. Commit `feat: enforce authentication and tena
 
 <Stage number="09" title="Primeira versão utilizável localmente">Resultado: versão local reproduzível, sem publicação.</Stage>
 
-- Executar todos os testes T01–T32, incluindo testes unitários, integração PostgreSQL, concorrência, E2E mobile/desktop e restauração.
+- Executar todos os testes T01–T36, incluindo testes unitários, integração PostgreSQL, concorrência, E2E mobile/desktop e restauração.
 - Realizar build web local com `npx expo export --platform web`; servir o build localmente e testar atualização de página e rotas protegidas. Não executar comando de deploy.
 - Revisar dependências, secrets, logs, RLS, permissões do `app_backend`, transações do backend, bloqueio de `DELETE`, autenticação e caches. Confirmar que não há segredos no bundle nem dados reais no histórico Git.
 - Recriar ambiente de testes vazio a partir das migrations e seed fictício. Fazer teste de recuperação em banco descartável.
@@ -388,7 +389,7 @@ Copiar este texto para a ferramenta de desenvolvimento que tiver acesso à pasta
 Você é responsável pela implementação do Mette Money.
 Leia integralmente docs/METTE_MONEY_PROJECT_SPEC.mdx e
  docs/METTE_MONEY_IMPLEMENTATION_ROADMAP.mdx (ou os arquivos equivalentes
-na pasta inicial). Preserve as decisões D01–D35.
+na pasta inicial). Preserve as decisões D01–D37.
 
 Execute exclusivamente a etapa 00 neste primeiro ciclo.
 Inspecione o diretório e as ferramentas já instaladas antes de criar arquivos.

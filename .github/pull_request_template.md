@@ -19,5 +19,5 @@
 - [ ] Nenhum e-mail, nome, valor ou URL real em código ou documentação
 - [ ] Testes passam (`npm test`) e, quando aplicável, `npm run typecheck` e `npm run lint`
 - [ ] Respostas da API validadas com Zod; nenhuma chave privilegiada, senha do banco ou acesso direto a tabelas no frontend
-- [ ] Decisões D01-D35 preservadas (ou divergência registrada para decisão)
+- [ ] Decisões D01-D37 preservadas (ou divergência registrada para decisão)
 - [ ] Arquivo do card criado em `docs/changelog/` (ex.: `etapa-01-card-14.md`), sem editar o `docs/CHANGELOG.md`
