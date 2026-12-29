@@ -177,7 +177,7 @@ T01–T36, build `npx expo export --platform web` servido localmente, revisão d
 3. Propostas conservadoras da seção 14 da spec (restauração por administrador da companhia, bloqueio de sobrepagamento de fatura).
 4. Licença open-source (antes de tornar o repositório público, se for o caso).
 5. Exclusão definitiva de dados a pedido da pessoa (LGPD), antes da etapa 10. Até lá, nada é apagado de verdade (D35).
-6. Companhias (D36), antes do card #79 da API: o que acontece com uma companhia sem administrador e se o administrador pode reativar ambiente que o Master desativou.
+6. Companhias (D36): quem pode excluir um ambiente ou passá-lo para outra companhia. Até lá, só se ativa ou desativa.
 
 ---
 

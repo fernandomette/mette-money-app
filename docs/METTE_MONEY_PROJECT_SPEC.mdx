@@ -115,7 +115,7 @@ Mudam quem pode o quê e como a pessoa entra. Não mudam nenhuma regra financeir
 - O papel vale por companhia: a mesma pessoa pode ser administradora em uma e membro em outra. O papel de proprietário do ambiente deixa de existir.
 - **Super admin master:** vê a lista de companhias com os totais de usuários e ambientes ativos e, dentro de cada uma, os ambientes e usuários. Ativa e desativa companhias, usuários e qualquer ambiente. Torna um usuário existente administrador de qualquer companhia e retira administradores. Não vê dados financeiros pelo painel e não pode se colocar como administrador da companhia de outra pessoa: só entra nela se um administrador o convidar. Nas próprias companhias, age como administrador comum.
 - **Criação de companhia:** só o Master convida alguém para criar. Cada convite vale uma companhia, inclusive para quem já tem conta. O Master dá o nome, e só ele o altera.
-- **Administrador da companhia:** vê e usa todos os ambientes dela, inclusive os valores; conta particular deve ficar em outra companhia. Cria ambientes, e ativa ou desativa só os que ele criou. Convida administradores e membros, retira administradores e membros e define os ambientes de cada membro. O último administrador também pode ser retirado.
+- **Administrador da companhia:** vê e usa todos os ambientes dela, inclusive os valores; conta particular deve ficar em outra companhia. Cria ambientes, e ativa ou desativa só os que ele criou. Ambiente desativado pelo Master só volta pelo Master. Convida administradores e membros, retira administradores e membros e define os ambientes de cada membro. O último administrador também pode ser retirado: os membros continuam usando os ambientes liberados até o Master indicar outro.
 - **Membro:** vê e usa só os ambientes liberados. Não convida, não cria e não desativa.
 
 Exemplo fictício:
@@ -192,7 +192,7 @@ O papel é da companhia (D36). A coluna do Master vale para o painel; nas compan
 | Ler/editar finanças | Só nos ambientes liberados | Em todos os ambientes da companhia | Não |
 | Exportar XLSX | Só nos ambientes liberados | Sim | Não |
 | Criar ambiente | Não | Sim | Não |
-| Ativar/desativar ambiente | Não | Só os que ele criou | Qualquer um |
+| Ativar/desativar ambiente | Não | Só os que ele criou; não reativa o que o Master desativou | Qualquer um |
 | Convidar administradores e membros | Não | Sim, para a própria companhia | Convida para criar companhia e torna usuário existente administrador, exceto a si mesmo em companhia alheia |
 | Retirar administradores | Não | Sim, inclusive o último | Sim |
 | Retirar membros e definir os ambientes deles | Não | Sim | Desativa usuários |
@@ -526,8 +526,6 @@ Deploy: ambientes separados; build Expo Web estático com roteamento compatível
 - Administrador da companhia restaura backup (antes, proprietário/admin do ambiente); rascunho de conciliação não concluído permitido; bloquear sobrepagamento de fatura até fluxo próprio. São propostas conservadoras.
 - Verificação por e-mail em novo dispositivo exige prova técnica da autorização em todas as superfícies (card `mette-money-api#9`). A dúvida entre validar só no RLS ou usar backend obrigatório foi resolvida por D33: backend obrigatório, com RLS como segunda barreira. Não implementar simples barreira visual.
 - Exclusão definitiva de dados a pedido da pessoa (LGPD): em aberto, a decidir na etapa de publicação. Até lá vale D35, sem exceção.
-- Companhia sem administrador (D36): em aberto. Proposta: os membros seguem usando os ambientes até o Master indicar outro administrador.
-- Administrador reativar ambiente que o Master desativou (D36): em aberto. Proposta: não pode.
 - Exclusão lógica ou transferência de ambiente entre companhias (D36): em aberto, porque o papel de proprietário deixou de existir. Até a decisão, só se ativa ou desativa.
 - Backup XLSX e exclusão lógica: definir na etapa 08 se linhas com `deleted_at` entram na exportação e como a autoria é remapeada na restauração.
 - Design visual, nome de rotas, nomes de tabelas, ferramentas de estado/teste, limites de desafios e política de retenção são propostas; detalhes privados ficam fora do repositório público.
