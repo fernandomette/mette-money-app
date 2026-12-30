@@ -71,7 +71,7 @@ function ShellLayout({ workspace }: { workspace: FixtureWorkspace }) {
           <View
             role="navigation"
             aria-label="Navegação principal"
-            testID="menu-principal"
+            testID="main-menu"
             style={StyleSheet.flatten([
               styles.sideNav,
               { width: breakpoint === 'desktop' ? 240 : 200, paddingTop: insets.top + spacing.lg },
@@ -96,7 +96,7 @@ function ShellLayout({ workspace }: { workspace: FixtureWorkspace }) {
           <View
             role="navigation"
             aria-label="Navegação principal"
-            testID="menu-principal"
+            testID="main-menu"
             style={StyleSheet.flatten([
               styles.bottomNav,
               { paddingBottom: insets.bottom },

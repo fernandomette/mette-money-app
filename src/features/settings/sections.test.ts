@@ -21,18 +21,18 @@ describe('seções de Configurações', () => {
   });
 
   it('monta as rotas da spec seção 11 com o id do ambiente', () => {
-    const rotas = Object.fromEntries(
-      settingsSections.map((s) => [s.id, settingsSectionHref(s.id, 'ficticio-familia')]),
+    const routes = Object.fromEntries(
+      settingsSections.map((s) => [s.id, settingsSectionHref(s.id, 'fixture-family')]),
     );
-    expect(rotas).toEqual({
-      members: '/w/ficticio-familia/settings/members',
-      categories: '/w/ficticio-familia/settings/categories',
-      security: '/settings/security?ambiente=ficticio-familia',
-      alerts: '/w/ficticio-familia/settings/alerts',
-      backups: '/w/ficticio-familia/backups',
-      reports: '/w/ficticio-familia/reports',
+    expect(routes).toEqual({
+      members: '/w/fixture-family/settings/members',
+      categories: '/w/fixture-family/settings/categories',
+      security: '/settings/security?workspace=fixture-family',
+      alerts: '/w/fixture-family/settings/alerts',
+      backups: '/w/fixture-family/backups',
+      reports: '/w/fixture-family/reports',
     });
-    expect(settingsHref('ficticio-familia')).toBe('/w/ficticio-familia/settings');
+    expect(settingsHref('fixture-family')).toBe('/w/fixture-family/settings');
   });
 
   it('codifica o id do ambiente para não quebrar a URL', () => {
@@ -41,13 +41,13 @@ describe('seções de Configurações', () => {
 
   it('toda seção diz em que etapa chega e o que vai ter', () => {
     for (const s of settingsSections) {
-      expect(s.etapa).toMatch(/^Etapas? \d{2}/);
+      expect(s.stage).toMatch(/^Etapas? \d{2}/);
       expect(s.plannedContent.length).toBeGreaterThan(0);
     }
   });
 
   it('getSettingsSection acha a seção ou acusa id inválido', () => {
     expect(getSettingsSection('alerts').title).toBe('Alertas e e-mail');
-    expect(() => getSettingsSection('nada' as SettingsSectionId)).toThrow(/desconhecida/);
+    expect(() => getSettingsSection('nothing' as SettingsSectionId)).toThrow(/desconhecida/);
   });
 });

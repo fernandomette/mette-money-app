@@ -16,7 +16,7 @@
 
 ## O que foi conferido
 
-- **Rotas:** acesso, ambientes, as cinco abas com cada `?estado=` (carregando, vazio, erro, sem conexão, conflito, sem acesso), configurações e suas seções, `/componentes` e endereços inválidos.
+- **Rotas:** acesso, ambientes, as cinco abas com cada `?state=` (carregando, vazio, erro, sem conexão, conflito, sem acesso), configurações e suas seções, `/components` e endereços inválidos.
 - **Acessibilidade, em cada rota:** contraste de texto (4,5:1; 3:1 em texto grande), foco visível a cada Tab, nome dos controles, área de toque de 44px, um único `h1`, região principal, idioma e título da página.
 - **Console:** sem erros nem avisos, fora o 404 esperado em endereço inexistente.
 - **Tema escuro do sistema:** o app continua no tema claro, legível (o tema escuro não faz parte desta etapa).
@@ -24,12 +24,12 @@
 ## Defeitos encontrados e corrigidos neste card
 
 1. A página se declarava em inglês (`lang="en"`): o leitor de tela lia português com pronúncia inglesa.
-2. Telas de acesso, ambientes e `/componentes` sem título na aba do navegador e sem região principal.
+2. Telas de acesso, ambientes e `/components` sem título na aba do navegador e sem região principal.
 3. Endereço inexistente abria uma página do Expo em inglês, cortada em 320px; `/_sitemap` listava todas as rotas.
 4. "Ambiente não encontrado" e "sem dados de exemplo" não tinham título principal (`h1`).
 5. Links das telas de acesso com contorno de foco fino; "Voltar" tinha 41px de largura.
 
-`e2e/aceite-etapa-01.spec.ts` confere esses pontos nas rotas, em 320, 768 e 1024px, para não voltarem.
+`e2e/stage-01-acceptance.spec.ts` confere esses pontos nas rotas, em 320, 768 e 1024px, para não voltarem.
 
 ## Teste manual do responsável (25/12/2026)
 

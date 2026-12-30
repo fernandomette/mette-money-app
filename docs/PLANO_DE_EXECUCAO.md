@@ -136,7 +136,7 @@ Resumo do que será entregue em cada uma (detalhes completos no roadmap):
 TypeScript estrito, ESLint, scripts `lint`/`typecheck`/`test`; tokens de tema (#142D27, #14634D, #34D399…); rotas login/verificação/seleção de ambiente/tabs Início·Mensal·Lançar·Cartões·Contas/configurações; componentes de moeda (inteiros em centavos), formulários, estados vazio/loading/erro. Commit `feat: establish application shell and design system`.
 
 ### Etapa 02 — Segurança multiambiente ⚠️ etapa crítica
-Migrations de perfis, workspaces, membros, convites, autorizações de criação, dispositivos, desafios e eventos; `is_admin` protegido; acesso negado por padrão no backend; login só por convite; código por e-mail em novo navegador (usando a caixa de e-mail **local** do Supabase); prova técnica de que sessão sem dispositivo aprovado **não lê nada**. **Não avança sem o gate T01–T05, T28, T29 e T33–T36.**
+Migrations de perfis, workspaces, membros, convites, autorizações de criação, dispositivos, desafios e eventos; `is_master` protegido; acesso negado por padrão no backend; login só por convite; código por e-mail em novo navegador (usando a caixa de e-mail **local** do Supabase); prova técnica de que sessão sem dispositivo aprovado **não lê nada**. **Não avança sem o gate T01–T05, T28, T29 e T33–T36.**
 
 **Decisões de 28/12/2026** (detalhes na seção 1 da spec):
 

@@ -4,15 +4,15 @@ import { membershipListSchema, type MembershipRow } from './workspace';
 
 // Linha fictícia no formato do banco (snake_case).
 const row: MembershipRow = {
-  role: 'proprietario',
-  status: 'ativo',
+  role: 'owner',
+  status: 'active',
   workspace: {
-    id: 'ficticio-familia',
+    id: 'fixture-family',
     name: 'Financeiro familiar',
-    type: 'familiar',
+    type: 'family',
     base_currency: 'BRL',
     timezone: 'America/Sao_Paulo',
-    status: 'inativo',
+    status: 'inactive',
   },
 };
 
@@ -20,11 +20,11 @@ describe('membershipListSchema', () => {
   it('converte o formato do banco para o domínio', () => {
     expect(membershipListSchema.parse([row])).toEqual([
       {
-        workspaceId: 'ficticio-familia',
+        workspaceId: 'fixture-family',
         workspaceName: 'Financeiro familiar',
-        role: 'proprietario',
-        status: 'ativo',
-        workspaceStatus: 'inativo',
+        role: 'owner',
+        status: 'active',
+        workspaceStatus: 'inactive',
       },
     ]);
   });
@@ -33,7 +33,7 @@ describe('membershipListSchema', () => {
     const wrongCurrency = { ...row, workspace: { ...row.workspace, base_currency: 'XYZ' } };
     const wrongRole = { ...row, role: 'master' };
     const wrongZone = { ...row, workspace: { ...row.workspace, timezone: 'Lua/Base' } };
-    for (const bad of [wrongCurrency, wrongRole, wrongZone, { role: 'proprietario' }, null]) {
+    for (const bad of [wrongCurrency, wrongRole, wrongZone, { role: 'owner' }, null]) {
       expect(membershipListSchema.safeParse([bad]).success).toBe(false);
     }
   });

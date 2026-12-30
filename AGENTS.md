@@ -13,7 +13,7 @@ Este repositório é o **frontend** (`mette-money-app`). Backend (Drizzle), regr
 - Todo acesso a dados segue app -> backend Node -> Drizzle -> PostgreSQL (D33). O app **nunca** lê nem grava tabela direto (`supabase.from`, `supabase.rpc`); `supabase-js` serve só para o login.
 - As regras (permissão, papel, autoria, auditoria) ficam no código do backend, não no banco (D38). O app nunca é a barreira de segurança: só mostra o que o backend liberou.
 - Operações financeiras críticas são transações do Drizzle no backend, na API (D34), com trava, idempotência e `expected_version`. O app envia a chave de idempotência e a versão que leu, e trata o 409.
-- Apagar é exclusão lógica (D35): o app pede ao backend, e o registro some das telas. `status = 'inativo'` é pausado, não apagado. O app não envia o autor da mudança: ele vem do login.
+- Apagar é exclusão lógica (D35): o app pede ao backend, e o registro some das telas. `status = 'inactive'` é pausado, não apagado. O app não envia o autor da mudança: ele vem do login.
 - Toda resposta da API é validada com Zod antes de chegar à tela; formato inesperado vira estado de erro, nunca valor exibido.
 - Não executar comandos destrutivos (`git push --force`, etc.) sem aprovação.
 - Não declarar testes aprovados sem executá-los. Ao concluir uma etapa: atualizar o controle de execução em `docs/PLANO_DE_EXECUCAO.md`.

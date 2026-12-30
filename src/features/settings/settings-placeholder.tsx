@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ScreenContainer } from '@/components/shell/screen-container';
 import { useShell } from '@/components/shell/shell-context';
 import { AlertBanner, Button } from '@/components/ui';
-import { TelaCheia } from '@/features/ambientes/tela-cheia';
+import { FullScreen } from '@/features/workspaces/full-screen';
 import { spacing, textStyles } from '@/theme';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
@@ -42,14 +42,14 @@ export function SecurityPlaceholder({ workspaceId }: { workspaceId?: string }) {
   const { title } = getSettingsSection('security');
 
   return (
-    <TelaCheia title={title}>
+    <FullScreen title={title}>
       <PlaceholderContent
         section="security"
         backLabel={workspaceId ? 'Voltar para Configurações' : 'Escolher ambiente'}
         // dismissTo: fecha esta tela e mostra a lista que está embaixo; se não houver, abre a lista.
         onBack={() => router.dismissTo(workspaceId ? settingsHref(workspaceId) : switchWorkspaceHref)}
       />
-    </TelaCheia>
+    </FullScreen>
   );
 }
 
@@ -58,14 +58,14 @@ type PlaceholderContentProps = { section: SettingsSectionId; backLabel: string; 
 /** Aviso "Em construção" com a etapa, o que a seção vai ter e a volta. Sem nenhum dado. */
 function PlaceholderContent({ section, backLabel, onBack }: PlaceholderContentProps) {
   const colors = useThemeColors();
-  const { etapa, plannedContent } = getSettingsSection(section);
+  const { stage, plannedContent } = getSettingsSection(section);
 
   return (
     <View testID={`placeholder-${section}`} style={styles.stack}>
       <AlertBanner
         tone="info"
         title="Em construção"
-        message={`Esta seção chega na ${etapa}. Por enquanto não há dados aqui.`}
+        message={`Esta seção chega na ${stage}. Por enquanto não há dados aqui.`}
       />
       <Text style={[styles.label, { color: colors.text }]}>O que vai ter aqui:</Text>
       <View role="list">

@@ -1,7 +1,7 @@
 import type { ScreenStateAction, ScreenStatus } from '@/components/ui';
 
-/** Valores aceitos em `?estado=` nas telas do ambiente (Etapa 01, para revisar cada estado). */
-export const simulatedStates = ['carregando', 'vazio', 'erro', 'sem-conexao', 'conflito', 'sem-acesso'] as const;
+/** Valores aceitos em `?state=` nas telas do ambiente (Etapa 01, para revisar cada estado). */
+export const simulatedStates = ['loading', 'empty', 'error', 'offline', 'conflict', 'forbidden'] as const;
 export type SimulatedState = (typeof simulatedStates)[number];
 
 /** O que cada tela diz quando não há registros. */
@@ -23,17 +23,17 @@ export type ScreenStatusInput = {
 export function resolveWorkspaceScreenStatus(input: ScreenStatusInput): ScreenStatus {
   const { simulated, isEmpty, empty, onRetry, onSwitchWorkspace } = input;
   switch (simulated) {
-    case 'carregando':
+    case 'loading':
       return { kind: 'loading' };
-    case 'erro':
+    case 'error':
       return { kind: 'error', action: { label: 'Tentar de novo', onPress: onRetry } };
-    case 'sem-conexao':
+    case 'offline':
       return { kind: 'offline', action: { label: 'Tentar de novo', onPress: onRetry } };
-    case 'conflito':
+    case 'conflict':
       return { kind: 'conflict', action: { label: 'Recarregar', onPress: onRetry } };
-    case 'sem-acesso':
+    case 'forbidden':
       return { kind: 'forbidden', action: { label: 'Escolher outro ambiente', onPress: onSwitchWorkspace } };
-    case 'vazio':
+    case 'empty':
       return { kind: 'empty', ...empty };
     case undefined:
       return isEmpty ? { kind: 'empty', ...empty } : { kind: 'ready' };

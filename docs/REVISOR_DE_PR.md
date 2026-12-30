@@ -280,7 +280,7 @@ O revisor **não faz merge** por conta própria fora do fluxo combinado, e nunca
 - [E1.11] PR com 900 linhas e dois assuntos. Sugiro separar a refatoração do formulário.
 
 ### Sugestões
-- [E6.05] `src/features/cartoes/lista.tsx:40` — `TODO` sem issue.
+- [E6.05] `src/features/cards/list.tsx:40` — `TODO` sem issue.
 
 ### O que ficou bom
 - Teste de invariantes de parcelas cobre o centavo residual. 👏

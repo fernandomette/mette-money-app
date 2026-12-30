@@ -4,14 +4,14 @@
  * Regra do AGENTS.md: toda resposta da API passa por aqui antes de chegar à tela. O formato "cru"
  * segue os nomes do banco (snake_case, spec seção 7) e é convertido para o tipo do domínio
  * (`@/domain/workspace`). As fixtures usam o mesmo caminho, para o teste exercitar a validação de
- * verdade. O formulário "Novo ambiente" tem schema próprio em `novo-ambiente.ts` (card #15).
+ * verdade. O formulário "Novo ambiente" tem schema próprio em `new-workspace.ts` (card #15).
  */
 import { z } from 'zod';
 
 import { isCurrencyCode } from '@/domain/money';
 import type { WorkspaceMembership } from '@/domain/workspace';
 
-import { workspaceTypes } from './novo-ambiente';
+import { workspaceTypes } from './new-workspace';
 
 function isTimeZone(value: string): boolean {
   try {
@@ -22,7 +22,7 @@ function isTimeZone(value: string): boolean {
   }
 }
 
-const accessStatus = z.enum(['ativo', 'inativo']);
+const accessStatus = z.enum(['active', 'inactive']);
 
 export const workspaceRowSchema = z.object({
   id: z.string().min(1),
@@ -35,7 +35,7 @@ export const workspaceRowSchema = z.object({
 
 export const membershipRowSchema = z
   .object({
-    role: z.enum(['proprietario', 'admin', 'membro']),
+    role: z.enum(['owner', 'admin', 'member']),
     status: accessStatus,
     workspace: workspaceRowSchema,
   })

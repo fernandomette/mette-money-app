@@ -3,49 +3,49 @@ import { describe, expect, it } from 'vitest';
 import { decideWorkspaceEntry, type WorkspaceMembership } from './entry';
 
 // Vínculos de teste: só dados fictícios.
-const vinculo = (id: string, extra: Partial<WorkspaceMembership> = {}): WorkspaceMembership => ({
+const membership = (id: string, extra: Partial<WorkspaceMembership> = {}): WorkspaceMembership => ({
   workspaceId: id,
   workspaceName: `Ambiente ${id}`,
-  role: 'membro',
-  status: 'ativo',
-  workspaceStatus: 'ativo',
+  role: 'member',
+  status: 'active',
+  workspaceStatus: 'active',
   ...extra,
 });
 
 describe('decideWorkspaceEntry', () => {
   it('zero vínculos: aguarda convite', () => {
-    expect(decideWorkspaceEntry({ userStatus: 'ativo', memberships: [] })).toEqual({ kind: 'aguardar-convite' });
+    expect(decideWorkspaceEntry({ userStatus: 'active', memberships: [] })).toEqual({ kind: 'await-invitation' });
   });
 
   it('um vínculo ativo: entra direto', () => {
-    const entrada = decideWorkspaceEntry({ userStatus: 'ativo', memberships: [vinculo('a')] });
-    expect(entrada).toEqual({ kind: 'entrar-direto', workspace: vinculo('a') });
+    const entry = decideWorkspaceEntry({ userStatus: 'active', memberships: [membership('a')] });
+    expect(entry).toEqual({ kind: 'enter-directly', workspace: membership('a') });
   });
 
   it('vários vínculos ativos: sempre escolher', () => {
-    const entrada = decideWorkspaceEntry({ userStatus: 'ativo', memberships: [vinculo('a'), vinculo('b')] });
-    expect(entrada).toEqual({ kind: 'escolher', workspaces: [vinculo('a'), vinculo('b')] });
+    const entry = decideWorkspaceEntry({ userStatus: 'active', memberships: [membership('a'), membership('b')] });
+    expect(entry).toEqual({ kind: 'choose', workspaces: [membership('a'), membership('b')] });
   });
 
   it('ignora vínculos e ambientes inativos na contagem', () => {
-    const entrada = decideWorkspaceEntry({
-      userStatus: 'ativo',
-      memberships: [vinculo('a'), vinculo('b', { status: 'inativo' }), vinculo('c', { workspaceStatus: 'inativo' })],
+    const entry = decideWorkspaceEntry({
+      userStatus: 'active',
+      memberships: [membership('a'), membership('b', { status: 'inactive' }), membership('c', { workspaceStatus: 'inactive' })],
     });
-    expect(entrada).toEqual({ kind: 'entrar-direto', workspace: vinculo('a') });
+    expect(entry).toEqual({ kind: 'enter-directly', workspace: membership('a') });
   });
 
   it('usuário inativo é bloqueado mesmo com vínculos ativos', () => {
-    const entrada = decideWorkspaceEntry({ userStatus: 'inativo', memberships: [vinculo('a'), vinculo('b')] });
-    expect(entrada).toEqual({ kind: 'bloqueado', reason: 'usuario' });
+    const entry = decideWorkspaceEntry({ userStatus: 'inactive', memberships: [membership('a'), membership('b')] });
+    expect(entry).toEqual({ kind: 'blocked', reason: 'user' });
   });
 
   it('só vínculos bloqueados: mostra acesso inativo com o motivo', () => {
     expect(
-      decideWorkspaceEntry({ userStatus: 'ativo', memberships: [vinculo('a', { status: 'inativo' })] }),
-    ).toEqual({ kind: 'bloqueado', reason: 'vinculo' });
+      decideWorkspaceEntry({ userStatus: 'active', memberships: [membership('a', { status: 'inactive' })] }),
+    ).toEqual({ kind: 'blocked', reason: 'membership' });
     expect(
-      decideWorkspaceEntry({ userStatus: 'ativo', memberships: [vinculo('a', { workspaceStatus: 'inativo' })] }),
-    ).toEqual({ kind: 'bloqueado', reason: 'ambiente' });
+      decideWorkspaceEntry({ userStatus: 'active', memberships: [membership('a', { workspaceStatus: 'inactive' })] }),
+    ).toEqual({ kind: 'blocked', reason: 'workspace' });
   });
 });

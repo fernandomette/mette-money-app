@@ -15,7 +15,7 @@ describe('contrastRatio (fórmula WCAG)', () => {
 
   it('recusa cor fora do formato #RRGGBB', () => {
     expect(() => hexToRgb('#FFF')).toThrow('#RRGGBB');
-    expect(() => hexToRgb('verde')).toThrow();
+    expect(() => hexToRgb('green')).toThrow();
   });
 });
 

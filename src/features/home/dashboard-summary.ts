@@ -34,7 +34,7 @@ export type DashboardSummary = {
   projected: Money;
 };
 
-const isOpen = (expense: FixtureExpense) => expense.status === 'pendente' || expense.status === 'vencido';
+const isOpen = (expense: FixtureExpense) => expense.status === 'pending' || expense.status === 'overdue';
 const amounts = (list: readonly FixtureExpense[]) => list.map((item) => item.amount);
 
 export function dashboardSummary(input: DashboardInput): DashboardSummary {
@@ -46,7 +46,7 @@ export function dashboardSummary(input: DashboardInput): DashboardSummary {
 
   const expenses = input.expenseGroups.flatMap((group) => group.expenses);
   const paidDirectly = input.expenseGroups.flatMap((group) => group.budgets.map((budget) => budget.paidDirectly));
-  const expensesPaid = sum([...amounts(expenses.filter((e) => e.status === 'pago')), ...paidDirectly], 'BRL');
+  const expensesPaid = sum([...amounts(expenses.filter((e) => e.status === 'paid')), ...paidDirectly], 'BRL');
 
   const invoicesPending = sum(input.billingGroups.map(invoiceTotal), 'BRL');
   const pendingIn = sum(amounts(input.revenues.filter(isOpen)), 'BRL');
@@ -58,8 +58,8 @@ export function dashboardSummary(input: DashboardInput): DashboardSummary {
   return {
     available,
     availableAccounts: availableList.length,
-    hiddenInvestments: input.accounts.filter((account) => account.kind === 'investimento').length,
-    revenuesReceived: sum(amounts(input.revenues.filter((r) => r.status === 'recebido')), 'BRL'),
+    hiddenInvestments: input.accounts.filter((account) => account.kind === 'investment').length,
+    revenuesReceived: sum(amounts(input.revenues.filter((r) => r.status === 'received')), 'BRL'),
     revenuesExpected: sum(amounts(input.revenues), 'BRL'),
     expensesPaid,
     invoicesPending,

@@ -1,12 +1,12 @@
 /**
- * DADOS FICTÍCIOS — planejamento de dezembro/2026 do ambiente `ficticio-familia` (Etapa 01),
+ * DADOS FICTÍCIOS — planejamento de dezembro/2026 do ambiente `fixture-family` (Etapa 01),
  * no formato do protótipo 10.2 (Planejamento mensal e Receitas). Nenhum dado real.
  */
 import type { Money } from '@/domain/money';
 
 import { brl } from './money';
 
-export type FixtureStatus = 'pago' | 'pendente' | 'vencido' | 'recebido';
+export type FixtureStatus = 'paid' | 'pending' | 'overdue' | 'received';
 
 export type FixtureExpense = {
   id: string;
@@ -35,15 +35,15 @@ export type FixtureExpenseGroup = {
 
 export const expenseGroups: readonly FixtureExpenseGroup[] = [
   {
-    id: 'ficticio-apartamento',
+    id: 'fixture-apartment',
     title: 'Apartamento',
     expenses: [
-      { id: 'ficticio-condominio', name: 'Condomínio', amount: brl(48000n), status: 'pago', detail: 'Pago em 05/12' },
-      { id: 'ficticio-energia', name: 'Energia', amount: brl(18000n), status: 'pendente', detail: 'Vence 15/12' },
+      { id: 'fixture-condo-fee', name: 'Condomínio', amount: brl(48000n), status: 'paid', detail: 'Pago em 05/12' },
+      { id: 'fixture-electricity', name: 'Energia', amount: brl(18000n), status: 'pending', detail: 'Vence 15/12' },
     ],
     budgets: [
       {
-        id: 'ficticio-comida-limpeza',
+        id: 'fixture-food-cleaning',
         name: 'Comida e Limpeza',
         budget: brl(120000n),
         onCard: brl(80000n),
@@ -55,19 +55,19 @@ export const expenseGroups: readonly FixtureExpenseGroup[] = [
 
 /** Obrigações de meses anteriores ainda abertas: aparecem uma vez, sem duplicar (spec seção 4). */
 export const previousPending: readonly FixtureExpense[] = [
-  { id: 'ficticio-internet-nov', name: 'Internet (novembro)', amount: brl(12000n), status: 'vencido', detail: 'Venceu 10/11' },
+  { id: 'fixture-internet-nov', name: 'Internet (novembro)', amount: brl(12000n), status: 'overdue', detail: 'Venceu 10/11' },
 ];
 
 export const revenues: readonly FixtureExpense[] = [
-  { id: 'ficticio-salario', name: 'Salário', amount: brl(600000n), status: 'recebido', detail: 'Recebido em 05/12' },
-  { id: 'ficticio-extra', name: 'Receita extra', amount: brl(120000n), status: 'pendente', detail: 'Previsto 20/12' },
+  { id: 'fixture-salary', name: 'Salário', amount: brl(600000n), status: 'received', detail: 'Recebido em 05/12' },
+  { id: 'fixture-extra', name: 'Receita extra', amount: brl(120000n), status: 'pending', detail: 'Previsto 20/12' },
 ];
 
 /** Categorias para o formulário "Lançar". */
 export const categories = [
-  { value: 'ficticio-apartamento', label: 'Apartamento' },
-  { value: 'ficticio-comida-limpeza', label: 'Comida e Limpeza' },
-  { value: 'ficticio-combustivel', label: 'Combustível' },
-  { value: 'ficticio-farmacia', label: 'Farmácia' },
-  { value: 'ficticio-salario', label: 'Salário' },
+  { value: 'fixture-apartment', label: 'Apartamento' },
+  { value: 'fixture-food-cleaning', label: 'Comida e Limpeza' },
+  { value: 'fixture-fuel', label: 'Combustível' },
+  { value: 'fixture-pharmacy', label: 'Farmácia' },
+  { value: 'fixture-salary', label: 'Salário' },
 ] as const;

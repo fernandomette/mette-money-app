@@ -154,13 +154,13 @@ export function formatMoney(value: Money): string {
 
 export type ParseMoneyResult =
   | { ok: true; value: Money }
-  | { ok: false; error: 'vazio' | 'formato' | 'faixa' };
+  | { ok: false; error: 'empty' | 'format' | 'range' };
 
 /** Mensagens prontas para mostrar ao usuário quando `parseMoney` falha. */
 export const parseMoneyErrorMessages: Record<Extract<ParseMoneyResult, { ok: false }>['error'], string> = {
-  vazio: 'Informe um valor.',
-  formato: 'Use o formato 1.234,56.',
-  faixa: 'Valor fora da faixa permitida.',
+  empty: 'Informe um valor.',
+  format: 'Use o formato 1.234,56.',
+  range: 'Valor fora da faixa permitida.',
 };
 
 const symbolPattern = Object.values(currencies)
@@ -183,12 +183,12 @@ const moneyPattern = new RegExp(
  */
 export function parseMoney(text: string, currency: CurrencyCode): ParseMoneyResult {
   const trimmed = text.trim().replace(/ /g, ' ');
-  if (trimmed === '') return { ok: false, error: 'vazio' };
+  if (trimmed === '') return { ok: false, error: 'empty' };
 
   const match = moneyPattern.exec(trimmed);
-  if (!match) return { ok: false, error: 'formato' };
+  if (!match) return { ok: false, error: 'format' };
   const [, signBefore, signAfter, integerText = '0', fractionText = ''] = match;
-  if (signBefore && signAfter) return { ok: false, error: 'formato' };
+  if (signBefore && signAfter) return { ok: false, error: 'format' };
   const negative = (signBefore ?? signAfter) === '-';
 
   const { minorUnits } = currencies[currency];
@@ -200,6 +200,6 @@ export function parseMoney(text: string, currency: CurrencyCode): ParseMoneyResu
   if (firstDropped !== '' && firstDropped >= '5') magnitude += 1n;
 
   const amount = negative ? -magnitude : magnitude;
-  if (!isInRange(amount)) return { ok: false, error: 'faixa' };
+  if (!isInRange(amount)) return { ok: false, error: 'range' };
   return { ok: true, value: money(amount, currency) };
 }

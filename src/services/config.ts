@@ -6,7 +6,7 @@
  * Como o Expo trata variáveis: só as que começam com `EXPO_PUBLIC_` entram no app, e elas são
  * copiadas para dentro do JavaScript no build, ou seja, ficam PÚBLICAS no navegador. O Expo só
  * faz essa cópia quando o código escreve `process.env.EXPO_PUBLIC_NOME` por extenso; por isso
- * cada variável é lida pelo nome abaixo (nada de `process.env[nome]`).
+ * cada variável é lida pelo nome abaixo (nada de `process.env[name]`).
  *
  * Proteção extra (spec seções 2 e 3): mesmo que alguém cole por engano a secret key ou a antiga
  * service_role do Supabase no `.env`, `parseAppConfig` recusa e o app não sobe com ela.

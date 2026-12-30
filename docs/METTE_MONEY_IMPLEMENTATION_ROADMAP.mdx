@@ -195,7 +195,7 @@ Os cards #73 e #74 vieram antes do #5 porque as regras de RLS, usadas até a D38
 
 0. Antes das migrations, configurar o CI do `mette-money-api`: em todo PR, subir o Supabase local dentro do GitHub Actions, aplicar as migrations do zero (`supabase db reset`), rodar os testes de banco (`supabase test db`, pgTAP) e os testes de integração em Vitest, com login de usuários fictícios via `supabase-js`. A partir do card #73, os testes chamam as rotas do backend, como o app fará, e provam que a chamada direta às tabelas é negada. Tudo com o check obrigatório nos rulesets. O gate abaixo depende desses testes rodarem em todo PR.
 1. Criar migrations de perfis, status global, `workspaces`, `workspace_members`, convites, autorizações de criação, dispositivos e eventos de segurança, seguindo a seção 7 da especificação. Essas migrations, já aplicadas, não mudam: as próximas são geradas pelo Drizzle Kit a partir das tabelas em TypeScript (D34), e as colunas de exclusão lógica e autoria entram por migration nova (D35).
-2. Separar `is_admin` em registro protegido, default false, sem escrita pela API comum. Provisionamento Master apenas por acesso administrativo autorizado ao banco; procedimento privado fora deste documento. Não expor lista global a membros.
+2. Separar `is_master` em registro protegido, default false, sem escrita pela API comum. Provisionamento Master apenas por acesso administrativo autorizado ao banco; procedimento privado fora deste documento. Não expor lista global a membros.
 3. Negar por padrão no backend, com um repositório único que filtra por companhia e ambiente (D38); `anon` e `authenticated` seguem sem acesso às tabelas. Validar usuário, vínculo, ambiente ativo e autorização da sessão. Usar constraints compostas para impedir relações cruzadas. Aplicar a mesma proteção a arquivos e canais de atualização.
 4. Implementar login e cadastro somente mediante convite, pelo backend e em transação do Drizzle (a função `private.aceitar_convite` é substituída aqui), aceitação única vinculada a e-mail. O convite é para a companhia ou, vindo do Master, para criar uma (D36). Seleção da companhia e depois do ambiente quando houver mais de uma opção.
 5. Implementar o código por e-mail usando a caixa de e-mail local, para registrar aparelho novo, remover aparelho e trocar a senha (D37). A restauração de backup, na etapa 08, usa o mesmo mecanismo. Desafio com validade, tentativas limitadas, uso único e proteção contra replay. Não registrar código ou token em logs.
@@ -205,7 +205,7 @@ Os cards #73 e #74 vieram antes do #5 porque as regras de RLS, usadas até a D38
 
 ### Gate de segurança obrigatório
 
-Testar T01–T05, T28, T29 e T33–T36 do documento principal. Criar duas companhias, dois ambientes em uma delas e usuários com papéis diferentes em cada companhia, todos fictícios. Testar chamadas diretas com sessão não aprovada, usuário inativo, companhia e workspace alheios, convite reutilizado e tentativa de alterar `is_admin`. Nenhum dado protegido poderá ser retornado.
+Testar T01–T05, T28, T29 e T33–T36 do documento principal. Criar duas companhias, dois ambientes em uma delas e usuários com papéis diferentes em cada companhia, todos fictícios. Testar chamadas diretas com sessão não aprovada, usuário inativo, companhia e workspace alheios, convite reutilizado e tentativa de alterar `is_master`. Nenhum dado protegido poderá ser retornado.
 
 Não avançar se esse gate falhar. Commit `feat: enforce authentication and tenant isolation`.
 

@@ -26,13 +26,13 @@ describe('fixtures fictícias', () => {
     ...revenues.map((r) => r.id),
   ];
 
-  it('todos os ids começam com "ficticio-" e não se repetem', () => {
-    for (const id of ids) expect(id).toMatch(/^ficticio-/);
+  it('todos os ids começam com "fixture-" e não se repetem', () => {
+    for (const id of ids) expect(id).toMatch(/^fixture-/);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('categorias do formulário também são marcadas como fictícias', () => {
-    for (const category of categories) expect(category.value).toMatch(/^ficticio-/);
+    for (const category of categories) expect(category.value).toMatch(/^fixture-/);
   });
 
   it('nenhum e-mail fora de exemplo.com nem número longo (cartão, conta ou documento)', () => {
@@ -65,14 +65,14 @@ describe('fixtures fictícias', () => {
   });
 
   it('o ambiente aberto é um dos vínculos da tela de ambientes, com o mesmo nome', () => {
-    expect(workspaceScenarios.varios.memberships).toContainEqual(
+    expect(workspaceScenarios.several.memberships).toContainEqual(
       expect.objectContaining({ workspaceId: activeWorkspace.id, workspaceName: activeWorkspace.name }),
     );
   });
 
   it('encontra o ambiente pelo id e devolve undefined para id desconhecido', () => {
-    expect(findWorkspace('ficticio-familia')?.name).toBe('Financeiro familiar');
-    expect(findWorkspace('outro')).toBeUndefined();
+    expect(findWorkspace('fixture-family')?.name).toBe('Financeiro familiar');
+    expect(findWorkspace('other')).toBeUndefined();
     expect(findWorkspace(undefined)).toBeUndefined();
   });
 });

@@ -20,7 +20,7 @@ export function SettingsScreen() {
 
   return (
     <ScreenContainer title="Configurações">
-      <View testID="lista-configuracoes">
+      <View testID="settings-list">
         {settingsSections.map((section) => (
           <ListItem
             key={section.id}

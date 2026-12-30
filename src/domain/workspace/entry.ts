@@ -5,9 +5,9 @@
  * Regra pura: não lê rede, sessão nem fixtures. Na Etapa 02 recebe os vínculos vindos da API.
  */
 
-export type WorkspaceRole = 'proprietario' | 'admin' | 'membro';
+export type WorkspaceRole = 'owner' | 'admin' | 'member';
 
-export type AccessStatus = 'ativo' | 'inativo';
+export type AccessStatus = 'active' | 'inactive';
 
 /** Vínculo do usuário com um ambiente (tabela `workspace_members` + dados do ambiente). */
 export type WorkspaceMembership = {
@@ -21,21 +21,21 @@ export type WorkspaceMembership = {
 };
 
 /** Por que o acesso está bloqueado. Cada motivo tem um texto próprio na tela de acesso inativo. */
-export type InactiveReason = 'usuario' | 'vinculo' | 'ambiente';
+export type InactiveReason = 'user' | 'membership' | 'workspace';
 
 export type WorkspaceEntry =
   /** Usuário inativo: bloqueia todos os ambientes, mesmo com vínculos ativos. */
-  | { kind: 'bloqueado'; reason: InactiveReason }
+  | { kind: 'blocked'; reason: InactiveReason }
   /** Nenhum vínculo: tela de convite/aguardo (ou criação, se autorizado). */
-  | { kind: 'aguardar-convite' }
+  | { kind: 'await-invitation' }
   /** Um único vínculo ativo: entrada direta (proposta da spec). */
-  | { kind: 'entrar-direto'; workspace: WorkspaceMembership }
+  | { kind: 'enter-directly'; workspace: WorkspaceMembership }
   /** Dois ou mais vínculos ativos: sempre escolher. */
-  | { kind: 'escolher'; workspaces: WorkspaceMembership[] };
+  | { kind: 'choose'; workspaces: WorkspaceMembership[] };
 
 /** Vínculo que dá acesso: o próprio vínculo e o ambiente precisam estar ativos. */
 export function isActiveMembership(membership: WorkspaceMembership): boolean {
-  return membership.status === 'ativo' && membership.workspaceStatus === 'ativo';
+  return membership.status === 'active' && membership.workspaceStatus === 'active';
 }
 
 /**
@@ -47,21 +47,21 @@ export function decideWorkspaceEntry(input: {
   userStatus: AccessStatus;
   memberships: readonly WorkspaceMembership[];
 }): WorkspaceEntry {
-  if (input.userStatus === 'inativo') return { kind: 'bloqueado', reason: 'usuario' };
+  if (input.userStatus === 'inactive') return { kind: 'blocked', reason: 'user' };
 
   const active = input.memberships.filter(isActiveMembership);
   const [first] = active;
 
   if (first === undefined) {
     const [blocked] = input.memberships;
-    if (blocked === undefined) return { kind: 'aguardar-convite' };
-    return { kind: 'bloqueado', reason: blocked.workspaceStatus === 'inativo' ? 'ambiente' : 'vinculo' };
+    if (blocked === undefined) return { kind: 'await-invitation' };
+    return { kind: 'blocked', reason: blocked.workspaceStatus === 'inactive' ? 'workspace' : 'membership' };
   }
-  if (active.length === 1) return { kind: 'entrar-direto', workspace: first };
-  return { kind: 'escolher', workspaces: active };
+  if (active.length === 1) return { kind: 'enter-directly', workspace: first };
+  return { kind: 'choose', workspaces: active };
 }
 
-const inactiveReasons: readonly InactiveReason[] = ['usuario', 'vinculo', 'ambiente'];
+const inactiveReasons: readonly InactiveReason[] = ['user', 'membership', 'workspace'];
 
 export function isInactiveReason(value: unknown): value is InactiveReason {
   return typeof value === 'string' && (inactiveReasons as readonly string[]).includes(value);

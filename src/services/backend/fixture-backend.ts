@@ -8,7 +8,7 @@
  */
 import { AppError, type AppErrorKind } from '@/domain/errors';
 import type { WorkspaceMembership } from '@/domain/workspace';
-import { novoAmbienteSchema } from '@/schemas/novo-ambiente';
+import { newWorkspaceSchema } from '@/schemas/new-workspace';
 import { membershipListSchema, type MembershipRow } from '@/schemas/workspace';
 
 import type { FixtureData, FixtureMembershipRow, FixtureWorkspaceRow } from '../in-memory/types';
@@ -45,7 +45,7 @@ export function createFixtureBackend({ data, session, simulate = {} }: FixtureBa
     const current = await session.getSession();
     if (!current) throw new AppError('unauthenticated');
     const user = data.users.find((u) => u.id === current.userId);
-    if (!user || user.status !== 'ativo' || !user.deviceVerified) throw new AppError('forbidden');
+    if (!user || user.status !== 'active' || !user.deviceVerified) throw new AppError('forbidden');
     return user;
   }
 
@@ -77,21 +77,21 @@ export function createFixtureBackend({ data, session, simulate = {} }: FixtureBa
     async createWorkspace(input) {
       const user = await begin();
       if (!user.canCreateWorkspace) throw new AppError('forbidden');
-      const parsed = novoAmbienteSchema.safeParse(input);
+      const parsed = newWorkspaceSchema.safeParse(input);
       if (!parsed.success) throw new AppError('validation');
 
       const row: FixtureWorkspaceRow = {
-        id: `ficticio-novo-ambiente-${nextId++}`,
-        name: parsed.data.nome,
-        type: parsed.data.tipo,
-        base_currency: parsed.data.moeda,
-        timezone: parsed.data.fuso,
-        status: 'ativo',
+        id: `fixture-new-workspace-${nextId++}`,
+        name: parsed.data.name,
+        type: parsed.data.type,
+        base_currency: parsed.data.currency,
+        timezone: parsed.data.timezone,
+        status: 'active',
       };
       workspaces.push(row);
-      memberships.push({ user_id: user.id, workspace_id: row.id, role: 'proprietario', status: 'ativo' });
+      memberships.push({ user_id: user.id, workspace_id: row.id, role: 'owner', status: 'active' });
 
-      const [created] = validate([{ role: 'proprietario', status: 'ativo', workspace: row }]);
+      const [created] = validate([{ role: 'owner', status: 'active', workspace: row }]);
       if (!created) throw new AppError('unexpected');
       return created;
     },

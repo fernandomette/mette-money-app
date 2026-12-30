@@ -3,7 +3,7 @@
  *
  * Regras:
  * - nada aqui é dado real (bancos "A/B/C", "X/Y", titulares "A");
- * - ids começam com `ficticio-`;
+ * - ids começam com `fixture-`;
  * - dinheiro sempre em centavos (`Money`, bigint), nunca número com vírgula;
  * - e-mails, se houver, só em `exemplo.com`; nenhum número de cartão, conta ou documento;
  * - só telas leem daqui; o ESLint barra `src/domain` e `src/services`.

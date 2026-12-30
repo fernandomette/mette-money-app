@@ -21,7 +21,7 @@ export type SettingsSection = {
   /** Linha de apoio na lista: o que a pessoa encontra na seção. */
   detail: string;
   /** Etapa do roadmap em que a tela de verdade chega. */
-  etapa: string;
+  stage: string;
   /** O que a seção terá (spec seções 10.5 e 11), mostrado no placeholder. */
   plannedContent: readonly string[];
 };
@@ -31,21 +31,21 @@ export const settingsSections: readonly SettingsSection[] = [
     id: 'members',
     title: 'Ambiente e membros',
     detail: 'Dados do ambiente, membros e convites',
-    etapa: 'Etapa 02',
+    stage: 'Etapa 02',
     plannedContent: ['Nome, moeda e fuso do ambiente', 'Membros e papéis', 'Convites por e-mail'],
   },
   {
     id: 'categories',
     title: 'Categorias e recorrências',
     detail: 'Categorias de gastos e lançamentos que se repetem',
-    etapa: 'Etapas 03 e 04',
+    stage: 'Etapas 03 e 04',
     plannedContent: ['Criar e editar categorias', 'Despesas e receitas recorrentes'],
   },
   {
     id: 'security',
     title: 'Dispositivos e segurança',
     detail: 'Dispositivos conectados, senha e eventos de segurança',
-    etapa: 'Etapa 02',
+    stage: 'Etapa 02',
     plannedContent: [
       'Dispositivos autorizados e revogação',
       'Troca de senha',
@@ -56,7 +56,7 @@ export const settingsSections: readonly SettingsSection[] = [
     id: 'alerts',
     title: 'Alertas e e-mail',
     detail: 'Quais avisos receber e por onde',
-    etapa: 'Etapa 07',
+    stage: 'Etapa 07',
     plannedContent: [
       'Vencimentos, atrasos e faturas',
       'Saldo negativo e conciliação a revisar',
@@ -67,7 +67,7 @@ export const settingsSections: readonly SettingsSection[] = [
     id: 'backups',
     title: 'Backup e recuperação',
     detail: 'Exportar e restaurar os dados do ambiente',
-    etapa: 'Etapa 08',
+    stage: 'Etapa 08',
     plannedContent: [
       'Exportar o ambiente em Excel (arquivo não criptografado)',
       'Restaurar backup com prévia e revisão de conflitos',
@@ -77,7 +77,7 @@ export const settingsSections: readonly SettingsSection[] = [
     id: 'reports',
     title: 'Relatórios e histórico',
     detail: 'Relatórios por período e histórico de alterações',
-    etapa: 'Etapa 07',
+    stage: 'Etapa 07',
     plannedContent: [
       'Visões por competência e por caixa',
       'Compromissos futuros e patrimônio',
@@ -107,9 +107,9 @@ export function settingsSectionHref(id: SettingsSectionId, workspaceId: string) 
     case 'alerts':
       return `${w}/settings/alerts` as const;
     case 'security':
-      // Tela do usuário, fora do ambiente. O `ambiente` na URL só serve para o "Voltar"
+      // Tela do usuário, fora do ambiente. O `workspace` na URL só serve para o "Voltar"
       // saber para qual lista de Configurações retornar quando a página é aberta direto.
-      return `/settings/security?ambiente=${encodeURIComponent(workspaceId)}` as const;
+      return `/settings/security?workspace=${encodeURIComponent(workspaceId)}` as const;
     case 'backups':
       return `${w}/backups` as const;
     case 'reports':
@@ -122,8 +122,8 @@ export function settingsHref(workspaceId: string) {
   return `/w/${encodeURIComponent(workspaceId)}/settings` as const;
 }
 
-/** "Trocar ambiente" (card #15). `trocar=1` mostra a lista mesmo para quem só tem um ambiente. */
-export const switchWorkspaceHref = '/workspaces?trocar=1';
+/** "Trocar ambiente" (card #15). `switch=1` mostra a lista mesmo para quem só tem um ambiente. */
+export const switchWorkspaceHref = '/workspaces?switch=1';
 
 /** Destino depois de "Sair" (tela do card #14). */
 export const signedOutHref = '/login';
