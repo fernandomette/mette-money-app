@@ -4,13 +4,13 @@ import type { FixtureStatus } from '@/fixtures';
 /** Selo de status das contas e receitas: sempre com texto, não só a cor. */
 export function statusBadge(status: FixtureStatus): StatusBadgeProps {
   switch (status) {
-    case 'pago':
+    case 'paid':
       return { tone: 'success', label: 'Pago' };
-    case 'recebido':
+    case 'received':
       return { tone: 'success', label: 'Recebido' };
-    case 'pendente':
+    case 'pending':
       return { tone: 'warning', label: 'Pendente' };
-    case 'vencido':
+    case 'overdue':
       return { tone: 'error', label: 'Vencido' };
   }
 }

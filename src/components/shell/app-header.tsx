@@ -21,7 +21,7 @@ export function AppHeader({ showBrand }: { showBrand: boolean }) {
   return (
     <View
       role="banner"
-      testID="cabecalho"
+      testID="header"
       style={[styles.header, { backgroundColor: colors.brand, paddingTop: insets.top + spacing.md }]}>
       <View style={styles.texts}>
         {showBrand ? <Text style={[styles.brand, { color: colors.accent }]}>Mette Money</Text> : null}

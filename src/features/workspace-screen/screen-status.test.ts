@@ -31,13 +31,13 @@ describe('resolveWorkspaceScreenStatus', () => {
   });
 
   it('estado simulado vale mais que a falta de registros', () => {
-    expect(status({ simulated: 'erro', isEmpty: true }).kind).toBe('error');
+    expect(status({ simulated: 'error', isEmpty: true }).kind).toBe('error');
   });
 
   it('erro, sem conexão e conflito tentam de novo; sem acesso troca de ambiente', () => {
     const onRetry = vi.fn();
     const onSwitchWorkspace = vi.fn();
-    for (const simulated of ['erro', 'sem-conexao', 'conflito', 'sem-acesso'] as const) {
+    for (const simulated of ['error', 'offline', 'conflict', 'forbidden'] as const) {
       const result = status({ simulated, onRetry, onSwitchWorkspace });
       if (result.kind === 'ready') throw new Error('deveria ser um estado');
       result.action?.onPress();

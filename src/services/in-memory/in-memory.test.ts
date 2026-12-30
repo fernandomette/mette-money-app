@@ -15,7 +15,7 @@ function user(id: string, canCreateWorkspace: boolean): FixtureUser {
     id,
     email: `${id}@exemplo.com`,
     displayName: id,
-    status: 'ativo',
+    status: 'active',
     deviceVerified: true,
     canCreateWorkspace,
   };
@@ -25,10 +25,10 @@ function workspace(id: string) {
   return {
     id,
     name: `Ambiente ${id}`,
-    type: 'familiar',
+    type: 'family',
     base_currency: 'BRL',
     timezone: 'America/Sao_Paulo',
-    status: 'ativo',
+    status: 'active',
   } as const;
 }
 
@@ -36,9 +36,9 @@ const contractData: FixtureData = {
   users: [user(s.userA, true), user(s.userB, false)],
   workspaces: [workspace(s.workspaceA), workspace(s.workspaceB), workspace(s.workspaceInactive)],
   memberships: [
-    { user_id: s.userA, workspace_id: s.workspaceA, role: 'proprietario', status: 'ativo' },
-    { user_id: s.userA, workspace_id: s.workspaceInactive, role: 'membro', status: 'inativo' },
-    { user_id: s.userB, workspace_id: s.workspaceB, role: 'proprietario', status: 'ativo' },
+    { user_id: s.userA, workspace_id: s.workspaceA, role: 'owner', status: 'active' },
+    { user_id: s.userA, workspace_id: s.workspaceInactive, role: 'member', status: 'inactive' },
+    { user_id: s.userB, workspace_id: s.workspaceB, role: 'owner', status: 'active' },
   ],
 };
 
@@ -68,17 +68,17 @@ describe('backend de fixtures', () => {
   it('os dados padrão passam na validação', async () => {
     const list = await build().listWorkspaces();
     expect(list.map((m) => m.workspaceId)).toEqual([
-      'ficticio-familia',
-      'ficticio-casa-praia',
-      'ficticio-outro',
-      'ficticio-antigo',
+      'fixture-family',
+      'fixture-beach-house',
+      'fixture-other',
+      'fixture-old',
     ]);
   });
 
   it('dados fora do formato viram erro de validação, nunca valor na tela', async () => {
     const broken: FixtureData = {
       ...defaultFixtureData,
-      workspaces: [{ ...workspace('ficticio-familia'), base_currency: 'XYZ' }],
+      workspaces: [{ ...workspace('fixture-family'), base_currency: 'XYZ' }],
     };
     await expect(build(broken).listWorkspaces()).rejects.toMatchObject({ kind: 'validation' });
   });
@@ -93,13 +93,13 @@ describe('backend de fixtures', () => {
   });
 
   it('usuário inativo não lê nada', async () => {
-    const data: FixtureData = { ...defaultFixtureData, users: [{ ...fixtureUser, status: 'inativo' }] };
+    const data: FixtureData = { ...defaultFixtureData, users: [{ ...fixtureUser, status: 'inactive' }] };
     await expect(build(data).listWorkspaces()).rejects.toMatchObject({ kind: 'forbidden' });
   });
 
   it('cada instância tem sua cópia dos dados', async () => {
     const a = build();
-    await a.createWorkspace({ nome: 'Novo', tipo: 'pessoal', moeda: 'BRL', fuso: 'Europe/Lisbon' });
+    await a.createWorkspace({ name: 'Novo', type: 'personal', currency: 'BRL', timezone: 'Europe/Lisbon' });
     expect(await a.listWorkspaces()).toHaveLength(5);
     expect(await build().listWorkspaces()).toHaveLength(4);
     expect(defaultFixtureData.workspaces).toHaveLength(4);

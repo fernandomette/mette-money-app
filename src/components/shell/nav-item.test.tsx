@@ -34,15 +34,15 @@ function renderInShell(children: ReactNode) {
 
 describe('NavItem (item do menu principal)', () => {
   it('é um link com o endereço da aba', () => {
-    renderInShell(<NavItem label="Cartões" variant="side" href="/w/ficticio-familia/cards" isFocused={false} />);
+    renderInShell(<NavItem label="Cartões" variant="side" href="/w/fixture-family/cards" isFocused={false} />);
 
     const link = screen.getByRole('link', { name: 'Cartões' });
-    expect(link).toHaveAttribute('href', '/w/ficticio-familia/cards');
+    expect(link).toHaveAttribute('href', '/w/fixture-family/cards');
     expect(link).not.toHaveAttribute('aria-current');
   });
 
   it('marca a aba ativa com aria-current="page" (não só pela cor)', () => {
-    renderInShell(<NavItem label="Início" variant="bottom" href="/w/ficticio-familia/home" isFocused />);
+    renderInShell(<NavItem label="Início" variant="bottom" href="/w/fixture-family/home" isFocused />);
 
     expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
   });
@@ -51,7 +51,7 @@ describe('NavItem (item do menu principal)', () => {
     const user = userEvent.setup();
     const onPress = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     renderInShell(
-      <NavItem label="Mensal" variant="side" href="/w/ficticio-familia/monthly" isFocused={false} onPress={onPress} />,
+      <NavItem label="Mensal" variant="side" href="/w/fixture-family/monthly" isFocused={false} onPress={onPress} />,
     );
 
     await user.click(screen.getByRole('link', { name: 'Mensal' }));
@@ -68,7 +68,7 @@ describe('NavItem (item do menu principal)', () => {
       <NavItem
         label="Início"
         variant="side"
-        href="/w/ficticio-familia/home"
+        href="/w/fixture-family/home"
         isFocused
         onPress={(event) => event.preventDefault()}
       />,

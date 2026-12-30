@@ -30,7 +30,7 @@ describe('parseAppConfig', () => {
   });
 
   it('recusa modo desconhecido e variáveis faltando', () => {
-    expect(() => parseAppConfig({ EXPO_PUBLIC_BACKEND: 'producao' })).toThrow(ConfigError);
+    expect(() => parseAppConfig({ EXPO_PUBLIC_BACKEND: 'production' })).toThrow(ConfigError);
     expect(() => parseAppConfig({ EXPO_PUBLIC_BACKEND: 'supabase', EXPO_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321' })).toThrow(
       /PUBLISHABLE_KEY/,
     );

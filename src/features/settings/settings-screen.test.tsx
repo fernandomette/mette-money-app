@@ -39,8 +39,8 @@ describe('SettingsScreen', () => {
     renderInShell(<SettingsScreen />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Configurações' })).toBeInTheDocument();
-    const nomes = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
-    expect(nomes).toEqual([
+    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual([
       'Ambiente e membros, Dados do ambiente, membros e convites',
       'Categorias e recorrências, Categorias de gastos e lançamentos que se repetem',
       'Dispositivos e segurança, Dispositivos conectados, senha e eventos de segurança',
@@ -61,9 +61,9 @@ describe('SettingsScreen', () => {
     await user.click(screen.getByRole('button', { name: /^Trocar ambiente/ }));
 
     expect(router.push.mock.calls).toEqual([
-      ['/w/ficticio-familia/settings/members'],
-      ['/settings/security?ambiente=ficticio-familia'],
-      ['/workspaces?trocar=1'],
+      ['/w/fixture-family/settings/members'],
+      ['/settings/security?workspace=fixture-family'],
+      ['/workspaces?switch=1'],
     ]);
   });
 
@@ -76,7 +76,7 @@ describe('SettingsScreen', () => {
     screen.getByRole('button', { name: /^Relatórios e histórico/ }).focus();
     await user.keyboard(' ');
 
-    expect(router.push.mock.calls).toEqual([['/w/ficticio-familia/backups'], ['/w/ficticio-familia/reports']]);
+    expect(router.push.mock.calls).toEqual([['/w/fixture-family/backups'], ['/w/fixture-family/reports']]);
   });
 
   it('Sair pede confirmação; "Continuar aqui" não sai', async () => {
@@ -84,8 +84,8 @@ describe('SettingsScreen', () => {
     renderInShell(<SettingsScreen />);
 
     await user.click(screen.getByRole('button', { name: /^Sair/ }));
-    const dialogo = await screen.findByRole('dialog', { name: 'Sair do Mette Money?' });
-    expect(dialogo).toHaveAccessibleDescription('Você vai precisar entrar de novo neste dispositivo.');
+    const dialog = await screen.findByRole('dialog', { name: 'Sair do Mette Money?' });
+    expect(dialog).toHaveAccessibleDescription('Você vai precisar entrar de novo neste dispositivo.');
 
     await user.click(screen.getByRole('button', { name: 'Continuar aqui' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -120,19 +120,19 @@ describe('SettingsPlaceholder', () => {
 
     await user.click(screen.getByRole('button', { name: 'Voltar para Configurações' }));
 
-    expect(router.dismissTo).toHaveBeenCalledWith('/w/ficticio-familia/settings');
+    expect(router.dismissTo).toHaveBeenCalledWith('/w/fixture-family/settings');
   });
 });
 
 describe('SecurityPlaceholder (fora do ambiente)', () => {
   it('volta para a lista do ambiente de origem', async () => {
     const user = userEvent.setup();
-    render(<SecurityPlaceholder workspaceId="ficticio-familia" />);
+    render(<SecurityPlaceholder workspaceId="fixture-family" />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Dispositivos e segurança' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Voltar para Configurações' }));
 
-    expect(router.dismissTo).toHaveBeenCalledWith('/w/ficticio-familia/settings');
+    expect(router.dismissTo).toHaveBeenCalledWith('/w/fixture-family/settings');
   });
 
   it('sem ambiente conhecido, a saída é a escolha de ambiente', async () => {
@@ -141,6 +141,6 @@ describe('SecurityPlaceholder (fora do ambiente)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Escolher ambiente' }));
 
-    expect(router.dismissTo).toHaveBeenCalledWith('/workspaces?trocar=1');
+    expect(router.dismissTo).toHaveBeenCalledWith('/workspaces?switch=1');
   });
 });

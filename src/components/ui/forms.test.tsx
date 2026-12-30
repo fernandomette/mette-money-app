@@ -23,32 +23,32 @@ afterEach(cleanup);
 // Valor digitado em reais ("12,50") vira centavos inteiros (1250): dinheiro nunca em ponto flutuante.
 const schema = z
   .object({
-    descricao: z.string().trim().min(1, 'Informe a descrição.'),
-    valor: z
+    description: z.string().trim().min(1, 'Informe a descrição.'),
+    amount: z
       .string()
       .regex(/^\d+(,\d{2})?$/, 'Informe o valor no formato 12,50.')
       .transform((text) => {
-        const [reais = '0', centavos = '00'] = text.split(',');
-        return Number(reais) * 100 + Number(centavos);
+        const [units = '0', cents = '00'] = text.split(',');
+        return Number(units) * 100 + Number(cents);
       }),
   })
-  .refine((data) => data.descricao.toLowerCase() !== 'teste', { message: 'Use uma descrição real.' });
+  .refine((data) => data.description.toLowerCase() !== 'teste', { message: 'Use uma descrição real.' });
 
-function LancamentoForm({ onSave }: { onSave: (data: { descricao: string; valor: number }) => void }) {
-  const form = useZodForm(schema, { descricao: '', valor: '' });
+function EntryForm({ onSave }: { onSave: (data: { description: string; amount: number }) => void }) {
+  const form = useZodForm(schema, { description: '', amount: '' });
   return (
     <>
       <TextField
         label="Descrição"
-        value={form.values.descricao}
-        error={form.errors.descricao}
-        onChangeText={(text) => form.setValue('descricao', text)}
+        value={form.values.description}
+        error={form.errors.description}
+        onChangeText={(text) => form.setValue('description', text)}
       />
       <TextField
         label="Valor"
-        value={form.values.valor}
-        error={form.errors.valor}
-        onChangeText={(text) => form.setValue('valor', text)}
+        value={form.values.amount}
+        error={form.errors.amount}
+        onChangeText={(text) => form.setValue('amount', text)}
       />
       <FormErrorSummary
         messages={form.errorList.map((error) => error.message)}
@@ -62,7 +62,7 @@ function LancamentoForm({ onSave }: { onSave: (data: { descricao: string; valor:
 describe('useZodForm + FormErrorSummary', () => {
   it('não mostra erro antes do primeiro envio', async () => {
     const user = userEvent.setup();
-    render(<LancamentoForm onSave={() => {}} />);
+    render(<EntryForm onSave={() => {}} />);
 
     await user.type(screen.getByRole('textbox', { name: 'Descrição' }), 'a');
     await user.clear(screen.getByRole('textbox', { name: 'Descrição' }));
@@ -73,7 +73,7 @@ describe('useZodForm + FormErrorSummary', () => {
   it('envio inválido: anuncia o resumo (role alert) e marca cada campo, sem chamar o salvar', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<LancamentoForm onSave={onSave} />);
+    render(<EntryForm onSave={onSave} />);
 
     // Só teclado: Tab até o botão e Enter.
     await user.tab();
@@ -88,18 +88,18 @@ describe('useZodForm + FormErrorSummary', () => {
     expect(alert).toHaveTextContent('Informe a descrição.');
     expect(alert).toHaveTextContent('Informe o valor no formato 12,50.');
 
-    const descricao = screen.getByRole('textbox', { name: 'Descrição' });
-    expect(descricao).toHaveAttribute('aria-invalid', 'true');
+    const description = screen.getByRole('textbox', { name: 'Descrição' });
+    expect(description).toHaveAttribute('aria-invalid', 'true');
     // O erro do campo fica ligado a ele: o leitor de tela lê a mensagem ao focar o campo.
     const message = screen.getByText('Erro: Informe a descrição.');
-    expect(descricao.getAttribute('aria-describedby')).toBe(message.id);
+    expect(description.getAttribute('aria-describedby')).toBe(message.id);
     // A mensagem nasce dentro de uma região viva já montada: o leitor de tela anuncia o erro.
     expect(message.closest('[aria-live="polite"]')).not.toBeNull();
   });
 
   it('depois do envio, o erro some assim que o campo é corrigido', async () => {
     const user = userEvent.setup();
-    render(<LancamentoForm onSave={() => {}} />);
+    render(<EntryForm onSave={() => {}} />);
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     await user.type(screen.getByRole('textbox', { name: 'Descrição' }), 'Energia');
@@ -114,20 +114,20 @@ describe('useZodForm + FormErrorSummary', () => {
   it('envio válido entrega os dados convertidos pelo Zod (valor em centavos)', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<LancamentoForm onSave={onSave} />);
+    render(<EntryForm onSave={onSave} />);
 
     await user.type(screen.getByRole('textbox', { name: 'Descrição' }), '  Energia ');
     await user.type(screen.getByRole('textbox', { name: 'Valor' }), '180,50');
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
-    expect(onSave).toHaveBeenCalledWith({ descricao: 'Energia', valor: 18050 });
+    expect(onSave).toHaveBeenCalledWith({ description: 'Energia', amount: 18050 });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('erro do formulário inteiro (refine sem campo) aparece no resumo', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<LancamentoForm onSave={onSave} />);
+    render(<EntryForm onSave={onSave} />);
 
     await user.type(screen.getByRole('textbox', { name: 'Descrição' }), 'Teste');
     await user.type(screen.getByRole('textbox', { name: 'Valor' }), '10');
@@ -140,7 +140,7 @@ describe('useZodForm + FormErrorSummary', () => {
 
   it('cada novo envio com erro recria o alerta, para ser anunciado de novo', async () => {
     const user = userEvent.setup();
-    render(<LancamentoForm onSave={() => {}} />);
+    render(<EntryForm onSave={() => {}} />);
 
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
     const first = screen.getByRole('alert');
@@ -364,14 +364,14 @@ describe('useZodForm: alterações no mesmo ciclo', () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
     function Autofill() {
-      const form = useZodForm(schema, { descricao: '', valor: '' });
+      const form = useZodForm(schema, { description: '', amount: '' });
       return (
         <>
           <Button
             label="Preencher"
             onPress={() => {
-              form.setValue('descricao', 'Energia');
-              form.setValue('valor', '180,00');
+              form.setValue('description', 'Energia');
+              form.setValue('amount', '180,00');
             }}
           />
           <Button label="Salvar" onPress={form.handleSubmit(onSave)} />
@@ -382,6 +382,6 @@ describe('useZodForm: alterações no mesmo ciclo', () => {
 
     await user.click(screen.getByRole('button', { name: 'Preencher' }));
     await user.click(screen.getByRole('button', { name: 'Salvar' }));
-    expect(onSave).toHaveBeenCalledWith({ descricao: 'Energia', valor: 18000 });
+    expect(onSave).toHaveBeenCalledWith({ description: 'Energia', amount: 18000 });
   });
 });
