@@ -19,6 +19,31 @@ Este repositório é o **frontend** (`mette-money-app`). Backend (Drizzle), regr
 - Não declarar testes aprovados sem executá-los. Ao concluir uma etapa: atualizar o controle de execução em `docs/PLANO_DE_EXECUCAO.md`.
 - Conflito com a especificação: registrar divergência e pedir decisão antes de alterar regra financeira aprovada.
 
+## Perfis de usuário
+
+**Perfis e permissões.** São três, e estes são os nomes a usar em conversa, tela e documento. Nunca escreva só "Master" ou só "administrador".
+
+| | Super Admin Master | Administrador da companhia | Membro |
+|---|---|---|---|
+| No banco | `user_privileges.is_master` | `company_members.role = 'company_admin'` | `company_members.role = 'member'` |
+| Onde vale | Sistema inteiro | Só na companhia dele | Só nos ambientes liberados |
+| Vê dados financeiros | Não | Sim, de todos os ambientes da companhia | Sim, dos ambientes liberados |
+| Convida | Para criar uma companhia nova | Administradores e membros da companhia dele | Não |
+| Ativa e desativa pessoas | No sistema inteiro | Só o acesso à companhia dele, nunca o próprio | Não |
+| Muda o tipo (administrador ou membro) | Torna um usuário existente administrador e retira administradores, mas não se coloca em companhia alheia | Sim, na companhia dele, menos o próprio | Não |
+| Define os ambientes de cada membro | Não | Sim | Não |
+| Cria ambiente | Não | Sim | Não |
+| Ativa e desativa ambiente | Qualquer um | Só os que ele criou; o que o Super Admin Master desativou só volta por ele | Não |
+| Cria companhia ou muda o nome dela | Convida para criar, dá e muda o nome | Só cria com convite do Super Admin Master | Não |
+
+- A mesma pessoa pode ter papéis diferentes em companhias diferentes. Nas companhias de que participa, o Super Admin Master segue o papel que tem nelas.
+- A ideia é haver um Super Admin Master só, mas o sistema aceita mais de um. A marca só muda direto no banco.
+- Convite é só para quem ainda não está na lista de usuários da companhia. Quem já está é habilitado, desativado ou muda de tipo no cadastro, sem convite.
+- "Retirar" e "desativar" são a mesma ação: a pessoa continua na lista, inativa, até um administrador habilitá-la.
+- Administrador que vira membro fica só com os ambientes marcados na hora da troca.
+
+Quem confere tudo isto é o backend. O app só esconde o que a pessoa não pode usar.
+
 ## Fluxo Git obrigatório (Pull Request)
 
 Branches permanentes: `main` (produção) e `homolog` (homologação). Ambas protegidas: só recebem PR. **Nunca** commitar ou dar push direto nelas, e **nunca** apagar a `homolog`.
