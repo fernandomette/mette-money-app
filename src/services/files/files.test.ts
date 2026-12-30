@@ -10,7 +10,7 @@ describe('sanitizeFileName', () => {
   it('remove pastas, caracteres proibidos e ponto inicial', () => {
     expect(sanitizeFileName('../../etc/passwd')).toBe('-..-etc-passwd');
     expect(sanitizeFileName('backup:2026?.xlsx')).toBe('backup-2026-.xlsx');
-    expect(sanitizeFileName('.oculto')).toBe('oculto');
+    expect(sanitizeFileName('.hidden')).toBe('hidden');
     expect(sanitizeFileName('   ')).toBe('arquivo');
     expect(sanitizeFileName('a'.repeat(300))).toHaveLength(120);
   });
@@ -22,7 +22,7 @@ describe('adaptador de arquivos na web', () => {
   beforeEach(() => {
     clicked = [];
     // O jsdom não implementa URLs de Blob nem o download de verdade: simulamos os dois.
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:ficticio'), revokeObjectURL: vi.fn() }));
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:fixture'), revokeObjectURL: vi.fn() }));
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push(this);
     });
@@ -38,10 +38,10 @@ describe('adaptador de arquivos na web', () => {
   });
 
   it('baixa com nome saneado e não deixa o link na página', async () => {
-    await createWebFileAdapter().download({ fileName: 'pasta/backup.csv', mimeType: 'text/csv', content: 'a;b' });
+    await createWebFileAdapter().download({ fileName: 'folder/backup.csv', mimeType: 'text/csv', content: 'a;b' });
     expect(clicked).toHaveLength(1);
-    expect(clicked[0]?.download).toBe('pasta-backup.csv');
-    expect(clicked[0]?.href).toBe('blob:ficticio');
+    expect(clicked[0]?.download).toBe('folder-backup.csv');
+    expect(clicked[0]?.href).toBe('blob:fixture');
     expect(document.querySelector('a')).toBeNull();
   });
 
@@ -60,10 +60,10 @@ describe('adaptador de arquivos na web', () => {
   it('entrega o arquivo escolhido e respeita os tipos aceitos', async () => {
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     const promise = createWebFileAdapter().pickFile({ accept: ['.csv', 'text/csv'] });
-    const input = choose(new File(['x;y'], 'dados-ficticios.csv', { type: 'text/csv' }));
+    const input = choose(new File(['x;y'], 'fixture-data.csv', { type: 'text/csv' }));
     expect(input.accept).toBe('.csv,text/csv');
     const picked = await promise;
-    expect(picked).toMatchObject({ name: 'dados-ficticios.csv', mimeType: 'text/csv', size: 3 });
+    expect(picked).toMatchObject({ name: 'fixture-data.csv', mimeType: 'text/csv', size: 3 });
     expect(new TextDecoder().decode(await picked?.readBytes())).toBe('x;y');
     expect(document.querySelector('input')).toBeNull();
   });
@@ -82,15 +82,15 @@ describe('adaptador de arquivos na web', () => {
     const second = adapter.pickFile();
     await expect(abandoned).resolves.toBeNull();
     expect(document.querySelectorAll('input')).toHaveLength(1);
-    choose(new File(['1'], 'segundo.csv'));
-    await expect(second).resolves.toMatchObject({ name: 'segundo.csv' });
+    choose(new File(['1'], 'second.csv'));
+    await expect(second).resolves.toMatchObject({ name: 'second.csv' });
     expect(document.querySelector('input')).toBeNull();
   });
 
   it('recusa arquivo maior que o limite', async () => {
     vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => undefined);
     const promise = createWebFileAdapter().pickFile({ maxBytes: 2 });
-    choose(new File(['123'], 'grande.csv'));
+    choose(new File(['123'], 'large.csv'));
     await expect(promise).rejects.toMatchObject({ kind: 'validation' });
   });
 });

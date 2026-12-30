@@ -10,10 +10,10 @@ import { accounts, categories } from '@/fixtures';
 import { spacing } from '@/theme';
 
 const entryTypes = [
-  { value: 'despesa', label: 'Despesa' },
-  { value: 'receita', label: 'Receita' },
-  { value: 'transferencia', label: 'Transferência' },
-  { value: 'cartao', label: 'Compra no cartão' },
+  { value: 'expense', label: 'Despesa' },
+  { value: 'revenue', label: 'Receita' },
+  { value: 'transfer', label: 'Transferência' },
+  { value: 'card', label: 'Compra no cartão' },
 ] as const;
 
 const accountOptions = accounts
@@ -24,8 +24,8 @@ const required = (message: string) => z.string().min(1, message);
 
 /** Regras do formulário. O valor passa pelo módulo de dinheiro: centavos exatos, sem float. */
 const entrySchema = z.object({
-  tipo: required('Escolha o tipo do lançamento.'),
-  valor: z.string().transform((text, ctx) => {
+  type: required('Escolha o tipo do lançamento.'),
+  amount: z.string().transform((text, ctx) => {
     const parsed = parseMoney(text, 'BRL');
     if (parsed.ok && parsed.value.amount > 0n) return parsed.value;
     ctx.addIssue({
@@ -34,12 +34,12 @@ const entrySchema = z.object({
     });
     return z.NEVER;
   }),
-  categoria: required('Escolha a categoria.'),
-  conta: required('Escolha a conta.'),
-  data: z.string().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use o formato dd/mm/aaaa.'),
+  category: required('Escolha a categoria.'),
+  account: required('Escolha a conta.'),
+  date: z.string().regex(/^\d{2}\/\d{2}\/\d{4}$/, 'Use o formato dd/mm/aaaa.'),
 });
 
-const initialValues = { tipo: '', valor: '', categoria: '', conta: '', data: '15/12/2026' };
+const initialValues = { type: '', amount: '', category: '', account: '', date: '15/12/2026' };
 
 /**
  * Aba Lançar (protótipo 10.2 "Novo lançamento"). Valida como o formulário real vai validar,
@@ -78,37 +78,37 @@ export function NewEntryScreen() {
           <Select
             label="Tipo"
             options={entryTypes}
-            value={form.values.tipo || null}
-            onChange={(value) => form.setValue('tipo', value)}
-            error={form.errors.tipo}
+            value={form.values.type || null}
+            onChange={(value) => form.setValue('type', value)}
+            error={form.errors.type}
           />
           <TextField
             label="Valor (R$)"
-            value={form.values.valor}
-            onChangeText={(text) => form.setValue('valor', text)}
-            error={form.errors.valor}
+            value={form.values.amount}
+            onChangeText={(text) => form.setValue('amount', text)}
+            error={form.errors.amount}
             placeholder="0,00"
             inputMode="decimal"
           />
           <Select
             label="Categoria"
             options={categories}
-            value={form.values.categoria || null}
-            onChange={(value) => form.setValue('categoria', value)}
-            error={form.errors.categoria}
+            value={form.values.category || null}
+            onChange={(value) => form.setValue('category', value)}
+            error={form.errors.category}
           />
           <Select
             label="Conta"
             options={accountOptions}
-            value={form.values.conta || null}
-            onChange={(value) => form.setValue('conta', value)}
-            error={form.errors.conta}
+            value={form.values.account || null}
+            onChange={(value) => form.setValue('account', value)}
+            error={form.errors.account}
           />
           <TextField
             label="Data"
-            value={form.values.data}
-            onChangeText={(text) => form.setValue('data', text)}
-            error={form.errors.data}
+            value={form.values.date}
+            onChangeText={(text) => form.setValue('date', text)}
+            error={form.errors.date}
             hint="dd/mm/aaaa"
           />
         </View>
@@ -117,7 +117,7 @@ export function NewEntryScreen() {
         label="Salvar lançamento"
         onPress={form.handleSubmit((data) => {
           setSaved(
-            `${label(entryTypes, data.tipo)} de ${formatMoney(data.valor)} em ${label(categories, data.categoria)}`,
+            `${label(entryTypes, data.type)} de ${formatMoney(data.amount)} em ${label(categories, data.category)}`,
           );
           form.reset();
         })}

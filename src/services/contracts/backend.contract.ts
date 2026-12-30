@@ -14,12 +14,12 @@ import type { BackendAdapter } from '../backend/types';
 /** Cenário fictício que toda implementação precisa preparar. */
 export const contractScenario = {
   /** Pessoa A: proprietária de `workspaceA`, membro inativo de `workspaceInactive`. */
-  userA: 'ficticio-contrato-a',
+  userA: 'fixture-contract-a',
   /** Pessoa B: proprietária de `workspaceB`. Sem autorização para criar ambiente. */
-  userB: 'ficticio-contrato-b',
-  workspaceA: 'ficticio-contrato-ambiente-a',
-  workspaceB: 'ficticio-contrato-ambiente-b',
-  workspaceInactive: 'ficticio-contrato-ambiente-inativo',
+  userB: 'fixture-contract-b',
+  workspaceA: 'fixture-contract-workspace-a',
+  workspaceB: 'fixture-contract-workspace-b',
+  workspaceInactive: 'fixture-contract-workspace-inactive',
 } as const;
 
 export type BackendContractHarness = {
@@ -62,20 +62,20 @@ export function describeBackendContract(name: string, setup: () => Promise<Backe
       const { backend, signIn } = await setup();
       await signIn(s.userA);
       const list = await backend.listWorkspaces();
-      expect(list.find((m) => m.workspaceId === s.workspaceInactive)?.status).toBe('inativo');
-      expect(list.find((m) => m.workspaceId === s.workspaceA)?.role).toBe('proprietario');
+      expect(list.find((m) => m.workspaceId === s.workspaceInactive)?.status).toBe('inactive');
+      expect(list.find((m) => m.workspaceId === s.workspaceA)?.role).toBe('owner');
     });
 
     it('cria ambiente para quem tem autorização, como proprietário', async () => {
       const { backend, signIn } = await setup();
       await signIn(s.userA);
       const created = await backend.createWorkspace({
-        nome: 'Ambiente criado no teste',
-        tipo: 'pessoal',
-        moeda: 'USD',
-        fuso: 'America/New_York',
+        name: 'Ambiente criado no teste',
+        type: 'personal',
+        currency: 'USD',
+        timezone: 'America/New_York',
       });
-      expect(created.role).toBe('proprietario');
+      expect(created.role).toBe('owner');
       expect(created.workspaceName).toBe('Ambiente criado no teste');
       expect((await backend.listWorkspaces()).map((m) => m.workspaceId)).toContain(created.workspaceId);
 
@@ -86,11 +86,11 @@ export function describeBackendContract(name: string, setup: () => Promise<Backe
 
     it('recusa criação sem autorização e dados inválidos', async () => {
       const { backend, signIn } = await setup();
-      const input = { nome: 'Qualquer', tipo: 'familiar', moeda: 'BRL', fuso: 'America/Sao_Paulo' };
+      const input = { name: 'Qualquer', type: 'family', currency: 'BRL', timezone: 'America/Sao_Paulo' };
       await signIn(s.userB);
       await expectAppError(backend.createWorkspace(input), 'forbidden');
       await signIn(s.userA);
-      await expectAppError(backend.createWorkspace({ ...input, nome: '   ' }), 'validation');
+      await expectAppError(backend.createWorkspace({ ...input, name: '   ' }), 'validation');
     });
   });
 }

@@ -34,7 +34,7 @@ Firebase e Firebird não fazem parte do projeto.
 
 - **Todo nome criado no código é em inglês:** variável, constante, função, parâmetro, tipo, classe, arquivo, pasta, rota, campo de resposta, código de erro, tabela, coluna e branch.
 - Continuam em português: textos que a pessoa lê na tela, comentários, descrição dos testes, documentação, commits e PRs.
-- Parte do código antigo ainda tem nomes em português. Não copiar esse padrão em nome novo. Trocar os antigos é tarefa própria, em PR separado.
+- O código e o banco inteiros estão em inglês. Não existe mais nome antigo em português para copiar.
 - Antes de abrir o PR, conferir no diff se algum nome novo ficou em português.
 
 ## Regras no código, não no banco (D38)
@@ -42,7 +42,7 @@ Firebase e Firebird não fazem parte do projeto.
 - O front só conversa com o backend. Ele não acessa tabela, não decide permissão e não envia o autor da mudança.
 - Esconder um botão melhora a tela, mas não protege nada: quem decide é sempre o backend.
 - Toda resposta da API é validada com Zod antes de chegar à tela.
-- Nada é apagado de verdade: excluir é preencher `deleted_at` e `deleted_by`. `status = 'inativo'` é pausar.
+- Nada é apagado de verdade: excluir é preencher `deleted_at` e `deleted_by`. `status = 'inactive'` é pausar.
 
 ## Companhias e papéis (D36)
 

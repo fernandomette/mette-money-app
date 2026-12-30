@@ -26,26 +26,26 @@ export function HomeScreen() {
       <PanelGrid>
         {[
           <Panel
-            key="disponivel"
+            key="available"
             title="Saldo disponível"
             value={formatMoney(summary.available)}
             detail={`${plural(summary.availableAccounts, 'conta')} · investimentos ocultos`}
           />,
           <Panel
-            key="receitas"
+            key="revenues"
             title="Receitas recebidas"
             value={formatMoney(summary.revenuesReceived)}
             detail={`Previsto: ${formatMoney(summary.revenuesExpected)}`}
           />,
           <Panel
-            key="despesas"
+            key="expenses"
             title="Despesas pagas"
             value={formatMoney(summary.expensesPaid)}
             detail="Competência mensal"
           />,
-          <Panel key="faturas" title="Faturas pendentes" value={formatMoney(summary.invoicesPending)} />,
+          <Panel key="invoices" title="Faturas pendentes" value={formatMoney(summary.invoicesPending)} />,
           <Panel
-            key="projetado"
+            key="projected"
             title="Saldo projetado"
             value={formatMoney(summary.projected)}
             detail="Disponível + a receber − a pagar"

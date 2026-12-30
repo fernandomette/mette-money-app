@@ -3,8 +3,8 @@
  * Servem só para navegar e testar as telas de ambientes sem backend.
  * Saem dos fluxos protegidos na Etapa 02, quando os vínculos vierem da API.
  *
- * O cenário é escolhido pela URL: `/workspaces?cenario=nenhum`. Sem `cenario` (ou com um
- * valor desconhecido), vale `varios`.
+ * O cenário é escolhido pela URL: `/workspaces?scenario=none`. Sem `scenario` (ou com um
+ * valor desconhecido), vale `several`.
  */
 import type { AccessStatus, WorkspaceMembership } from '@/domain/workspace';
 
@@ -17,67 +17,67 @@ export type WorkspaceScenario = {
 };
 
 export const workspaceScenarioNames = [
-  'varios',
-  'um',
-  'nenhum',
-  'nenhum-autorizado',
-  'bloqueado',
-  'usuario-inativo',
+  'several',
+  'one',
+  'none',
+  'none-authorized',
+  'blocked',
+  'inactive-user',
 ] as const;
 
 export type WorkspaceScenarioName = (typeof workspaceScenarioNames)[number];
 
-export const defaultWorkspaceScenario: WorkspaceScenarioName = 'varios';
+export const defaultWorkspaceScenario: WorkspaceScenarioName = 'several';
 
-const familia: WorkspaceMembership = {
-  workspaceId: 'ficticio-familia',
+const family: WorkspaceMembership = {
+  workspaceId: 'fixture-family',
   workspaceName: 'Financeiro familiar',
-  role: 'proprietario',
-  status: 'ativo',
-  workspaceStatus: 'ativo',
+  role: 'owner',
+  status: 'active',
+  workspaceStatus: 'active',
 };
 
-const praia: WorkspaceMembership = {
-  workspaceId: 'ficticio-casa-praia',
+const beach: WorkspaceMembership = {
+  workspaceId: 'fixture-beach-house',
   workspaceName: 'Casa de praia',
   role: 'admin',
-  status: 'ativo',
-  workspaceStatus: 'ativo',
+  status: 'active',
+  workspaceStatus: 'active',
 };
 
-const outro: WorkspaceMembership = {
-  workspaceId: 'ficticio-outro',
+const other: WorkspaceMembership = {
+  workspaceId: 'fixture-other',
   workspaceName: 'Outro ambiente',
-  role: 'membro',
-  status: 'ativo',
-  workspaceStatus: 'ativo',
+  role: 'member',
+  status: 'active',
+  workspaceStatus: 'active',
 };
 
 /** Vínculo inativado: existe, mas não aparece na lista (só vínculos permitidos). */
-const antigo: WorkspaceMembership = {
-  workspaceId: 'ficticio-antigo',
+const old: WorkspaceMembership = {
+  workspaceId: 'fixture-old',
   workspaceName: 'Ambiente antigo',
-  role: 'membro',
-  status: 'inativo',
-  workspaceStatus: 'ativo',
+  role: 'member',
+  status: 'inactive',
+  workspaceStatus: 'active',
 };
 
 /** Ambiente inativado pela administração: bloqueia todos os membros dele. */
-const encerrado: WorkspaceMembership = {
-  workspaceId: 'ficticio-encerrado',
+const closed: WorkspaceMembership = {
+  workspaceId: 'fixture-closed',
   workspaceName: 'Ambiente encerrado',
-  role: 'proprietario',
-  status: 'ativo',
-  workspaceStatus: 'inativo',
+  role: 'owner',
+  status: 'active',
+  workspaceStatus: 'inactive',
 };
 
 export const workspaceScenarios: Record<WorkspaceScenarioName, WorkspaceScenario> = {
-  varios: { userStatus: 'ativo', memberships: [familia, praia, outro, antigo], canCreate: true },
-  um: { userStatus: 'ativo', memberships: [familia], canCreate: false },
-  nenhum: { userStatus: 'ativo', memberships: [], canCreate: false },
-  'nenhum-autorizado': { userStatus: 'ativo', memberships: [], canCreate: true },
-  bloqueado: { userStatus: 'ativo', memberships: [encerrado], canCreate: false },
-  'usuario-inativo': { userStatus: 'inativo', memberships: [familia, praia], canCreate: false },
+  several: { userStatus: 'active', memberships: [family, beach, other, old], canCreate: true },
+  one: { userStatus: 'active', memberships: [family], canCreate: false },
+  none: { userStatus: 'active', memberships: [], canCreate: false },
+  'none-authorized': { userStatus: 'active', memberships: [], canCreate: true },
+  blocked: { userStatus: 'active', memberships: [closed], canCreate: false },
+  'inactive-user': { userStatus: 'inactive', memberships: [family, beach], canCreate: false },
 };
 
 export function isWorkspaceScenarioName(value: unknown): value is WorkspaceScenarioName {

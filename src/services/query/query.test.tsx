@@ -66,10 +66,10 @@ describe('hooks de dados', () => {
     await waitFor(() => expect(result.current.workspaces.isSuccess).toBe(true));
     expect(result.current.session.data?.email).toBe('pessoa@exemplo.com');
     expect(result.current.workspaces.data?.map((m) => m.workspaceId)).toEqual([
-      'ficticio-familia',
-      'ficticio-casa-praia',
-      'ficticio-outro',
-      'ficticio-antigo',
+      'fixture-family',
+      'fixture-beach-house',
+      'fixture-other',
+      'fixture-old',
     ]);
   });
 
@@ -78,32 +78,32 @@ describe('hooks de dados', () => {
     const { result } = renderHook(() => ({ list: useWorkspaces(), create: useCreateWorkspace() }), { wrapper });
     await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
     await act(() =>
-      result.current.create.mutateAsync({ nome: 'Viagem', tipo: 'pessoal', moeda: 'EUR', fuso: 'Europe/Lisbon' }),
+      result.current.create.mutateAsync({ name: 'Viagem', type: 'personal', currency: 'EUR', timezone: 'Europe/Lisbon' }),
     );
     await waitFor(() => expect(result.current.list.data).toHaveLength(5));
   });
 
   it('useSignOut encerra a sessão, limpa o cache e o estado de interface', async () => {
     const { wrapper, client } = setup();
-    useUiStore.getState().setActiveWorkspace('ficticio-familia');
-    client.setQueryData([...queryKeys.workspace('ficticio-familia').all(), 'accounts'], ['conta fictícia']);
+    useUiStore.getState().setActiveWorkspace('fixture-family');
+    client.setQueryData([...queryKeys.workspace('fixture-family').all(), 'accounts'], ['conta fictícia']);
 
     const { result } = renderHook(() => ({ session: useSession(), signOut: useSignOut() }), { wrapper });
     await waitFor(() => expect(result.current.session.data).not.toBeUndefined());
     await act(() => result.current.signOut.mutateAsync());
 
     await waitFor(() => expect(result.current.session.data).toBeNull());
-    expect(client.getQueryData(['workspace', 'ficticio-familia', 'accounts'])).toBeUndefined();
+    expect(client.getQueryData(['workspace', 'fixture-family', 'accounts'])).toBeUndefined();
     expect(useUiStore.getState().activeWorkspaceId).toBeNull();
   });
 
   it('useSwitchWorkspace apaga os dados do ambiente anterior', () => {
     const { wrapper, client } = setup();
-    client.setQueryData(['workspace', 'ficticio-familia', 'accounts'], ['conta fictícia']);
+    client.setQueryData(['workspace', 'fixture-family', 'accounts'], ['conta fictícia']);
     const { result } = renderHook(() => useSwitchWorkspace(), { wrapper });
-    act(() => result.current('ficticio-familia'));
-    act(() => result.current('ficticio-outro'));
-    expect(useUiStore.getState().activeWorkspaceId).toBe('ficticio-outro');
-    expect(client.getQueryData(['workspace', 'ficticio-familia', 'accounts'])).toBeUndefined();
+    act(() => result.current('fixture-family'));
+    act(() => result.current('fixture-other'));
+    expect(useUiStore.getState().activeWorkspaceId).toBe('fixture-other');
+    expect(client.getQueryData(['workspace', 'fixture-family', 'accounts'])).toBeUndefined();
   });
 });

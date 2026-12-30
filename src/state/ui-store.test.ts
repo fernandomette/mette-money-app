@@ -26,7 +26,7 @@ describe('useUiStore (estado de interface)', () => {
 
   it('reset (ao sair) esquece o ambiente e o menu', () => {
     const s = useUiStore.getState();
-    s.setActiveWorkspace('ficticio-familia');
+    s.setActiveWorkspace('fixture-family');
     s.toggleSidebar();
     s.reset();
     expect(useUiStore.getState().activeWorkspaceId).toBeNull();

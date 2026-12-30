@@ -7,7 +7,7 @@ import { WorkspaceScreen } from '@/features/workspace-screen/workspace-screen';
 import { accounts } from '@/fixtures';
 
 const available = accounts.filter((account) => account.includeInAvailable);
-const investments = accounts.filter((account) => account.kind === 'investimento');
+const investments = accounts.filter((account) => account.kind === 'investment');
 
 /**
  * Aba Contas (protótipo 10.4 "Minhas contas"): contas do disponível e investimentos, que ficam

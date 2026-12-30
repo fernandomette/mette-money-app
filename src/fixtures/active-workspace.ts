@@ -15,7 +15,7 @@ export type FixtureWorkspace = {
 };
 
 export const activeWorkspace: FixtureWorkspace = {
-  id: 'ficticio-familia',
+  id: 'fixture-family',
   name: 'Financeiro familiar',
   currency: 'BRL',
   period: { year: 2026, month: 12 },

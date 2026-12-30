@@ -55,7 +55,7 @@ Objetivo: planejar receitas e despesas, registrar movimentos reais, administrar 
 | D26 | Saldo negativo permitido com alerta |
 | D27 | Alertas internos e e-mail configuráveis |
 | D28 | Gerar recorrências, receitas e parcelas na confirmação do novo mês, sem duplicar existentes |
-| D29 | Master global: is_admin alterável apenas administrativamente no banco; ativar/inativar usuários e ambientes. Ampliada por D36: também companhias e administradores |
+| D29 | Master global: is_master alterável apenas administrativamente no banco; ativar/inativar usuários e ambientes. Ampliada por D36: também companhias e administradores |
 | D30 | Fatura por banco, titular e grupo; cartões físicos, virtuais e adicionais nomeáveis |
 | D31 | Antecipação de parcelas futuras |
 | D32 | Backup XLSX recuperável; arquitetura multi-tenant; domínio money.mette.com.br |
@@ -91,7 +91,7 @@ As três decisões são técnicas e não mudam nenhuma regra financeira de D01 a
 **D35 - Nada é apagado de verdade, e toda alteração tem autor**
 
 - Colunas `created_at`, `updated_at`, `deleted_at` e `created_by`, `updated_by`, `deleted_by`. O autor vem do login conferido; valor enviado pelo cliente é ignorado.
-- `deleted_at` preenchido = apagado, some das telas. `status = 'inativo'` = pausado. São situações diferentes.
+- `deleted_at` preenchido = apagado, some das telas. `status = 'inactive'` = pausado. São situações diferentes.
 - `audit_logs`, gravada por gatilho: ator, entidade, id, ação, antes e depois filtrados, data e `request_id`, sem segredos.
 - O backend não tem permissão de `DELETE` e um gatilho recusa a tentativa.
 - Exceção: `audit_logs` e `security_events` só recebem inclusões, por isso não têm `updated_at` nem `deleted_at`.
@@ -141,7 +141,7 @@ Exemplo fictício:
 | Como era até a versão 1.3.0 | Agora |
 |---|---|
 | D03: autorização para criar ambiente | O convite do Master é para criar companhia; dentro dela, o administrador cria ambientes (D36) |
-| D29: Master ativa e desativa usuários e ambientes | Também gerencia companhias e administradores (D36). `is_admin` continua alterável só no banco |
+| D29: Master ativa e desativa usuários e ambientes | Também gerencia companhias e administradores (D36). `is_master` continua alterável só no banco |
 | Papel por ambiente: membro, admin e proprietário | Papel por companhia: administrador e membro (D36) |
 | Convite para um ambiente | Convite para a companhia, com os ambientes do membro (D36) |
 | Seleção de ambiente após o login | Seleção da companhia e depois do ambiente (D36) |
@@ -237,9 +237,9 @@ O papel é da companhia (D36). A coluna do Master vale para o painel; nas compan
 | Alterar o nome da companhia | Não | Não | Sim |
 | Ativar/desativar companhias e usuários | Não | Não | Sim |
 | Listar companhias, usuários e ambientes de todos | Não | Não | Sim |
-| Alterar is_admin | Não | Não | Não via aplicação |
+| Alterar is_master | Não | Não | Não via aplicação |
 
-`is_admin` boolean default false em registro protegido, sem permissão de escrita pelo usuário ou API comum. Não usar metadados editáveis pelo usuário para autorização. Master vê metadados administrativos, não extratos/saldos por padrão. Inativação de usuário bloqueia todas as companhias; inativação de companhia bloqueia todos os ambientes dela; inativação do vínculo com a companhia bloqueia só aquela companhia; inativação do vínculo com o ambiente bloqueia apenas aquele ambiente; inativação de ambiente bloqueia todos os membros naquele ambiente. Reativação não revalida automaticamente sessões revogadas. Exibir mensagem de contato com administração. Auditoria de toda alteração de status; preservar histórico. "Excluir" ambiente, membro ou qualquer registro é sempre exclusão lógica (D35).
+`is_master` boolean default false em registro protegido, sem permissão de escrita pelo usuário ou API comum. Não usar metadados editáveis pelo usuário para autorização. Master vê metadados administrativos, não extratos/saldos por padrão. Inativação de usuário bloqueia todas as companhias; inativação de companhia bloqueia todos os ambientes dela; inativação do vínculo com a companhia bloqueia só aquela companhia; inativação do vínculo com o ambiente bloqueia apenas aquele ambiente; inativação de ambiente bloqueia todos os membros naquele ambiente. Reativação não revalida automaticamente sessões revogadas. Exibir mensagem de contato com administração. Auditoria de toda alteração de status; preservar histórico. "Excluir" ambiente, membro ou qualquer registro é sempre exclusão lógica (D35).
 
 ### Isolamento e acesso ao banco
 
@@ -293,34 +293,34 @@ Câmbio: manter moeda original; conversão registra valor origem/destino, cotaç
 
 ## 7. Modelo relacional lógico
 
-Todas as entidades financeiras incluem workspace_id, UUID id e version. As tabelas de companhia são propostas de D36, a confirmar no card `mette-money-api#79`; as migrations já aplicadas não mudam. Todas as tabelas do projeto incluem created_at, updated_at, deleted_at, created_by, updated_by e deleted_by (D35); a exceção são audit_logs e security_events, que só recebem inclusões e não têm updated_at nem deleted_at. As tabelas criadas nos cards `mette-money-api#2` a `#4` recebem essas colunas no card `mette-money-api#74`. Índice único considera só as linhas não apagadas, quando fizer sentido. FK composta por ambiente. Tabelas de identidade global são exceção. Valores abaixo são especificação lógica, não DDL pronto para produção.
+Todas as entidades financeiras incluem workspace_id, UUID id e version. As tabelas de companhia são propostas de D36, a confirmar no card `mette-money-api#79`; as migrations já aplicadas não mudam. Todas as tabelas do projeto incluem created_at, updated_at, deleted_at, created_by, updated_by e deleted_by (D35); a exceção são audit_logs e security_events, que só recebem inclusões e não têm updated_at nem deleted_at. As tabelas criadas nos cards `mette-money-api#2` a `#4` recebem essas colunas no card `mette-money-api#74`. Índice único considera só as linhas não apagadas, quando fizer sentido. FK composta por ambiente. Tabelas de identidade global são exceção. Valores abaixo são especificação lógica, não DDL pronto para produção. Termos em português nas listas são descrição: toda coluna nasce com nome em inglês, no card que cria a tabela.
 
 | Entidade | Campos específicos / relacionamentos |
 |---|---|
-| profiles | auth_user_id, nome, status; is_admin em campo/tabela protegida |
-| user_devices | user_id, nome, tipo, browser, credential_hash, verified_at, revoked_at |
+| profiles | auth_user_id, name, status; is_master em campo/tabela protegida |
+| user_devices | user_id, name, type, browser, credential_hash, verified_at, revoked_at |
 | device_sessions | user_id, device_id, referência de sessão verificável, expires_at, revoked_at; sair da conta encerra a linha, não apaga |
 | security_challenges | user_id, finalidade, hash, validade, tentativas, consumed_at; privado |
-| companies | nome (alterado só pelo Master), status |
-| company_members | company_id, user_id, role administrador/membro, status; unique company/user |
+| companies | name (alterado só pelo Master), status |
+| company_members | company_id, user_id, role company_admin/member, status; unique company/user |
 | company_invitations | company_id, email, role, ambientes liberados, token_hash, expiry, status |
-| company_creation_grants | email/user_id, nome da companhia, token_hash, validade, consumed_at; vale uma companhia |
-| workspaces | company_id, nome, tipo, base_currency, timezone, status; quem criou vem de created_by |
+| company_creation_grants | email/user_id, name (da companhia), token_hash, validade, consumed_at; vale uma companhia |
+| workspaces | company_id, name, type, base_currency, timezone, status; quem criou vem de created_by |
 | workspace_members | workspace_id, user_id, status; ambientes liberados para o membro; unique workspace/user |
-| institutions | nome, status |
-| account_holders | nome, tipo individual/compartilhado, user_id opcional |
-| financial_accounts | institution_id, holder_id, nome, tipo, currency, include_available, status |
-| categories | parent_id, nome, tipo receita/despesa, status |
+| institutions | name, status |
+| account_holders | name, type individual/shared, user_id opcional |
+| financial_accounts | institution_id, holder_id, name, type, currency, include_available, status |
+| categories | parent_id, name, type revenue/expense, status |
 | financial_periods | ano, mês; unique workspace/ano/mês |
 | monthly_budgets | period_id, category_id, valor, moeda; unique categoria/período/moeda |
-| recurring_rules | categoria, tipo, frequência, dia, valor/método, início/fim, status |
+| recurring_rules | categoria, type, frequência, dia, valor/método, início/fim, status |
 | payables / receivables | period_id, category_id, rule_id opcional, titular, descrição, previsto, confirmado, due_date, status |
-| settlements | obrigação, transaction_id, amount, date, tipo; FK explícita a pagar ou receber |
-| transactions | tipo, data efetiva, moeda, descrição, idempotency_key, reversal_of, ator |
+| settlements | obrigação, transaction_id, amount, date, type; FK explícita a pagar ou receber |
+| transactions | type, data efetiva, moeda, descrição, idempotency_key, reversal_of, ator |
 | transaction_entries | transaction_id, financial_account_id ou contraparte interna, signed_amount, currency |
 | transfers | transaction_id, origem, destino, amounts, conversion_id opcional |
 | billing_groups | institution_id, holder_id, currency, fechamento, vencimento, status |
-| credit_cards | billing_group_id, nome, tipo, last4 opcional, status |
+| credit_cards | billing_group_id, name, type, last4 opcional, status |
 | card_categories | card_id, category_id, ordem; unique card/category |
 | card_purchases | card_id, category_id, data, descrição, valor, moeda, quantidade parcelas |
 | card_installments | purchase_id, index, original_period_id, original_due_date, invoice_id, gross_amount, discount, net_amount, status |
@@ -331,14 +331,14 @@ Todas as entidades financeiras incluem workspace_id, UUID id e version. As tabel
 | balance_snapshots | financial_account_id, observed_amount, observed_at, calculated_amount, version |
 | reconciliations | status, started_at, finished_at, ator |
 | reconciliation_items | reconciliation_id, snapshot_id, transaction_id opcional, diferença, justificativa |
-| investment_transactions | transaction_id, investment_account_id, tipo, valor |
+| investment_transactions | transaction_id, investment_account_id, type, valor |
 | investment_positions | account_id, valuation_date, amount; snapshot de avaliação, não saldo sobrescrito |
 | exchange_rates | base, quote, rate, rate_date, source manual |
 | currency_conversions | transaction_id, origem/destino moeda e valor, taxa histórica, tarifa |
-| notification_preferences | user_id, workspace_id, tipo, canal, enabled |
-| notifications | recipient_id, tipo, referência, read_at, dedup_key |
+| notification_preferences | user_id, workspace_id, type, canal, enabled |
+| notifications | recipient_id, type, referência, read_at, dedup_key |
 | audit_logs | ator, entidade, id, ação, before/after filtrados, timestamp, request_id; gravada pelo backend na mesma transação, só inclusão, sem segredos |
-| security_events | ator, tipo, alvo, timestamp, resultado; só inclusão, sem segredos |
+| security_events | ator, type, alvo, timestamp, resultado; só inclusão, sem segredos |
 | backup_exports / backup_imports | ator, versão formato, status, checksum, contagens, data; sem conteúdo financeiro em logs |
 
 ```mermaid
@@ -474,7 +474,7 @@ Alertas: vencimento, atraso, fatura, saldo negativo, conciliação a revisar; pr
 | ID | Cenário | Resultado obrigatório |
 |---|---|---|
 | T01 | Usuário A troca workspace_id por B | Nenhum dado de B retornado pelo backend, por acesso direto às tabelas, arquivo ou realtime |
-| T02 | Usuário altera is_admin via cliente | Operação negada; sem promoção |
+| T02 | Usuário altera is_master via cliente | Operação negada; sem promoção |
 | T03 | Sessão válida sem dispositivo aprovado | Nenhuma leitura/escrita financeira, inclusive chamada direta |
 | T04 | Inativar ambiente/usuário com sessão aberta | Acesso bloqueado na próxima operação; cache removido |
 | T05 | Convite reutilizado ou e-mail divergente | Negado sem criar vínculo |
@@ -504,7 +504,7 @@ Alertas: vencimento, atraso, fatura, saldo negativo, conciliação a revisar; pr
 | T29 | Código de dispositivo expirado/reutilizado | Rejeitado; limites de tentativa aplicados |
 | T30 | Orçamento 1200, pago 200, cartão 800 | Comprometido 1000, restante 200; sem duplicidade |
 | T31 | Despesa atrasada de mês anterior | Uma obrigação, visível no atual, sem duplicação na projeção |
-| T32 | Restaurar backup com is_admin ou token inserido | Campo proibido rejeitado; nenhuma elevação |
+| T32 | Restaurar backup com is_master ou token inserido | Campo proibido rejeitado; nenhuma elevação |
 | T33 | Administrador da companhia A tenta ler ou alterar dados da companhia B | Negado pelo backend e pelo banco |
 | T34 | Membro acessa ambiente não liberado da própria companhia | Negado; administrador da mesma companhia acessa |
 | T35 | Master lê dados financeiros pelo painel ou se torna administrador da companhia de outra pessoa | Negado |

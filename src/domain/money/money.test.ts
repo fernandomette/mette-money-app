@@ -85,12 +85,12 @@ describe('soma e subtração', () => {
 
   it('moedas diferentes não somam, não subtraem e não se comparam', () => {
     const real = brl(100n);
-    const dolar = money(100n, 'USD');
-    expect(() => add(real, dolar)).toThrow(CurrencyMismatchError);
-    expect(() => subtract(real, dolar)).toThrow(CurrencyMismatchError);
-    expect(() => compare(real, dolar)).toThrow(CurrencyMismatchError);
-    expect(() => sum([real, dolar], 'BRL')).toThrow(CurrencyMismatchError);
-    expect(equals(real, dolar)).toBe(false);
+    const dollar = money(100n, 'USD');
+    expect(() => add(real, dollar)).toThrow(CurrencyMismatchError);
+    expect(() => subtract(real, dollar)).toThrow(CurrencyMismatchError);
+    expect(() => compare(real, dollar)).toThrow(CurrencyMismatchError);
+    expect(() => sum([real, dollar], 'BRL')).toThrow(CurrencyMismatchError);
+    expect(equals(real, dollar)).toBe(false);
   });
 
   it('estouro da faixa é recusado em vez de perder precisão', () => {
@@ -164,15 +164,15 @@ describe('leitura de texto', () => {
   });
 
   it('recusa vazio, formato errado e valores fora da faixa', () => {
-    expect(parseMoney('', 'BRL')).toEqual({ ok: false, error: 'vazio' });
-    expect(parseMoney('   ', 'BRL')).toEqual({ ok: false, error: 'vazio' });
-    expect(parseMoney('abc', 'BRL')).toEqual({ ok: false, error: 'formato' });
-    expect(parseMoney('1.23,45', 'BRL')).toEqual({ ok: false, error: 'formato' });
-    expect(parseMoney('12.5', 'BRL')).toEqual({ ok: false, error: 'formato' });
-    expect(parseMoney('--1', 'BRL')).toEqual({ ok: false, error: 'formato' });
-    expect(parseMoney('-R$ -1', 'BRL')).toEqual({ ok: false, error: 'formato' });
-    expect(parseMoney('1e3', 'BRL')).toEqual({ ok: false, error: 'formato' });
-    expect(parseMoney('90.071.992.547.409,92', 'BRL')).toEqual({ ok: false, error: 'faixa' });
+    expect(parseMoney('', 'BRL')).toEqual({ ok: false, error: 'empty' });
+    expect(parseMoney('   ', 'BRL')).toEqual({ ok: false, error: 'empty' });
+    expect(parseMoney('abc', 'BRL')).toEqual({ ok: false, error: 'format' });
+    expect(parseMoney('1.23,45', 'BRL')).toEqual({ ok: false, error: 'format' });
+    expect(parseMoney('12.5', 'BRL')).toEqual({ ok: false, error: 'format' });
+    expect(parseMoney('--1', 'BRL')).toEqual({ ok: false, error: 'format' });
+    expect(parseMoney('-R$ -1', 'BRL')).toEqual({ ok: false, error: 'format' });
+    expect(parseMoney('1e3', 'BRL')).toEqual({ ok: false, error: 'format' });
+    expect(parseMoney('90.071.992.547.409,92', 'BRL')).toEqual({ ok: false, error: 'range' });
     expect(cents('90.071.992.547.409,91')).toBe(MAX_AMOUNT);
   });
 

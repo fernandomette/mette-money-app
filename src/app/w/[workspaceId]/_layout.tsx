@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { AppShell } from '@/components/shell/app-shell';
 import { ScreenState } from '@/components/ui';
 import { isActiveMembership } from '@/domain/workspace';
-import { TelaCheia } from '@/features/ambientes/tela-cheia';
+import { FullScreen } from '@/features/workspaces/full-screen';
 import { switchWorkspaceHref } from '@/features/settings';
 import { findWorkspace } from '@/fixtures';
 import { workspaceScenarios } from '@/fixtures/workspaces';
@@ -23,12 +23,12 @@ export default function WorkspaceLayout() {
 }
 
 function WorkspaceUnavailable({ workspaceId }: { workspaceId: string }) {
-  const listed = workspaceScenarios.varios.memberships.find(
+  const listed = workspaceScenarios.several.memberships.find(
     (membership) => membership.workspaceId === workspaceId && isActiveMembership(membership),
   );
   const action = { label: 'Escolher outro ambiente', onPress: () => router.replace(switchWorkspaceHref) };
   return (
-    <TelaCheia title="Ambiente indisponível">
+    <FullScreen title="Ambiente indisponível">
       {listed ? (
         <ScreenState
           kind="empty"
@@ -42,9 +42,9 @@ function WorkspaceUnavailable({ workspaceId }: { workspaceId: string }) {
           title="Ambiente não encontrado"
           message="Este endereço não corresponde a um ambiente que você possa ver. Nenhum dado foi exibido."
           action={action}
-          testID="ambiente-nao-encontrado"
+          testID="workspace-not-found"
         />
       )}
-    </TelaCheia>
+    </FullScreen>
   );
 }

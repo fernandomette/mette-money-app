@@ -97,16 +97,16 @@ describe('resolveScreenStatus', () => {
   const ready: ScreenStatus = { kind: 'ready' };
 
   it('mantém estados que não são "pronto"', () => {
-    expect(resolveScreenStatus({ kind: 'error' }, 'amb-a', 'amb-a')).toEqual({ kind: 'error' });
+    expect(resolveScreenStatus({ kind: 'error' }, 'ws-a', 'ws-a')).toEqual({ kind: 'error' });
   });
 
   it('pronto com dados do ambiente atual: mostra o conteúdo', () => {
-    expect(resolveScreenStatus(ready, 'amb-a', 'amb-a')).toEqual(ready);
+    expect(resolveScreenStatus(ready, 'ws-a', 'ws-a')).toEqual(ready);
   });
 
   it('pronto com dados de outro ambiente, sem dados ou sem ambiente: carregando', () => {
-    expect(resolveScreenStatus(ready, 'amb-b', 'amb-a')).toEqual({ kind: 'loading' });
-    expect(resolveScreenStatus(ready, 'amb-a', undefined)).toEqual({ kind: 'loading' });
+    expect(resolveScreenStatus(ready, 'ws-b', 'ws-a')).toEqual({ kind: 'loading' });
+    expect(resolveScreenStatus(ready, 'ws-a', undefined)).toEqual({ kind: 'loading' });
     expect(resolveScreenStatus(ready, null, null)).toEqual({ kind: 'loading' });
   });
 });
@@ -116,7 +116,7 @@ describe('ScreenStateGate', () => {
 
   it('mostra o conteúdo quando os dados estão prontos e são do ambiente atual', () => {
     render(
-      <ScreenStateGate status={{ kind: 'ready' }} workspaceId="amb-a" dataWorkspaceId="amb-a">
+      <ScreenStateGate status={{ kind: 'ready' }} workspaceId="ws-a" dataWorkspaceId="ws-a">
         {content}
       </ScreenStateGate>,
     );
@@ -126,14 +126,14 @@ describe('ScreenStateGate', () => {
 
   it('ao trocar de ambiente, nunca mostra os dados do ambiente anterior', () => {
     const { rerender } = render(
-      <ScreenStateGate status={{ kind: 'ready' }} workspaceId="amb-a" dataWorkspaceId="amb-a">
+      <ScreenStateGate status={{ kind: 'ready' }} workspaceId="ws-a" dataWorkspaceId="ws-a">
         {content}
       </ScreenStateGate>,
     );
 
     // Usuário trocou para o ambiente B; os dados em memória ainda são do A.
     rerender(
-      <ScreenStateGate status={{ kind: 'ready' }} workspaceId="amb-b" dataWorkspaceId="amb-a">
+      <ScreenStateGate status={{ kind: 'ready' }} workspaceId="ws-b" dataWorkspaceId="ws-a">
         {content}
       </ScreenStateGate>,
     );
@@ -143,7 +143,7 @@ describe('ScreenStateGate', () => {
 
   it('carregando: o conteúdo sai da tela mesmo que os dados antigos ainda existam', () => {
     render(
-      <ScreenStateGate status={{ kind: 'loading' }} workspaceId="amb-a" dataWorkspaceId="amb-a">
+      <ScreenStateGate status={{ kind: 'loading' }} workspaceId="ws-a" dataWorkspaceId="ws-a">
         {content}
       </ScreenStateGate>,
     );
@@ -156,7 +156,7 @@ describe('ScreenStateGate', () => {
     render(
       <ScreenStateGate
         status={{ kind: 'error', title: 'Falha ao carregar o mês', action: { label: 'Tentar de novo', onPress: retry } }}
-        workspaceId="amb-a">
+        workspaceId="ws-a">
         {content}
       </ScreenStateGate>,
     );

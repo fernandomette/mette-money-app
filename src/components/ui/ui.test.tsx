@@ -89,14 +89,14 @@ describe('TextField', () => {
 
 describe('Select', () => {
   const options = [
-    { value: 'familiar', label: 'Familiar' },
-    { value: 'empresarial', label: 'Empresarial' },
+    { value: 'family', label: 'Familiar' },
+    { value: 'business', label: 'Empresarial' },
   ] as const;
 
   it('abre pelo teclado, anuncia as opções como radio e marca a escolhida com ✓', async () => {
     const user = userEvent.setup();
     function Form() {
-      const [kind, setKind] = useState<'familiar' | 'empresarial' | null>(null);
+      const [kind, setKind] = useState<'family' | 'business' | null>(null);
       return <Select label="Tipo" options={options} value={kind} onChange={setKind} />;
     }
     render(<Form />);

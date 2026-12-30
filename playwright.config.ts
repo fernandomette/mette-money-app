@@ -24,7 +24,7 @@ export default defineConfig({
   // Larguras da spec (seção 10): mobile 320–767, desktop >= 1024.
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'celular', use: { ...devices['Pixel 7'] } },
+    { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   // Gera o build web de produção e o serve localmente antes dos testes.
   webServer: {
