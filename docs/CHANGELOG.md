@@ -6,6 +6,57 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 O que ainda não foi lançado fica em [`docs/changelog/`](changelog/README.md), um arquivo por card. `npm run changelog:release` junta tudo aqui.
 
+## [Release 30/12/2026] (homolog -> main)
+
+### Companhias, perfis e login: decisões D36 e D37 (28/12/2026)
+
+- Especificação e roadmap 1.4.0. Só documentação: a implementação começa no card mette-money-api#79.
+- D36: usuário -> várias companhias -> vários ambientes. O papel (administrador ou membro) passa a ser da companhia, e o de proprietário do ambiente deixa de existir. O Master gerencia companhias, usuários e ambientes sem ver dados financeiros.
+- D37: aparelho registrado sem prazo, login de 30 dias e código por e-mail só para trocar a senha, registrar aparelho, remover aparelho e restaurar backup. Restaurar backup pede também a senha.
+- D02, D03 e D29 ajustadas, tabela de permissões refeita e testes T33 a T36 incluídos no gate da Etapa 02.
+- Companhia sem administrador: os membros continuam usando os ambientes. Ambiente desativado pelo Master só volta pelo Master.
+- Em aberto: exclusão ou transferência de ambiente.
+- Situação dos cards #73, #74 e #5 da API atualizada para "na homolog".
+
+### Drizzle no backend, exclusão lógica e auditoria: decisões D33 a D35 (28/12/2026)
+
+- Especificação 1.3.0 e roadmap 1.3.0 com três decisões novas. Só documentação: a implementação começa nos cards mette-money-api#73 e mette-money-api#74.
+- D33: todo acesso a dados passa pelo backend (app -> backend Node -> Drizzle -> PostgreSQL). O app usa o Supabase só para o login. Substitui a leitura direta com RLS.
+- D34: tabelas em TypeScript, migrations geradas pelo Drizzle Kit e operações financeiras críticas em transações do Drizzle. Substitui a regra de RPC.
+- D35: nada é apagado de verdade; toda linha tem autor e toda alteração fica em `audit_logs`.
+- Nova ordem da Etapa 02 na API: #73, #74, #5 e os demais como antes.
+- Roteiro do revisor de PR atualizado, com os códigos existentes mantidos.
+
+### Nomes do código em inglês (29/12/2026)
+
+- Regra nova no `CLAUDE.md`: todo nome criado no código é em inglês. Textos da tela, comentários e documentação continuam em português.
+- O guia de revisão de PR passa a conferir essa regra (E6.02).
+
+### Nomes do código em inglês (29/12/2026)
+
+- Arquivos, pastas, componentes, funções, variáveis, tipos, campos, valores fixos, `testID` e parâmetros de URL passaram para inglês. Só os nomes mudaram: nenhuma tela, texto, regra ou comportamento.
+- Textos da tela, mensagens de erro, comentários, descrições de teste e documentação continuam em português.
+- Pastas: `features/acesso` virou `features/auth` e `features/ambientes` virou `features/workspaces`. A vitrine `/componentes` virou `/components`.
+- Parâmetros usados para revisar as telas: `?estado=` virou `?state=`, `?cenario=` virou `?scenario=`, `?motivo=` virou `?reason=`, `?trocar=` virou `?switch=` e `?ambiente=` virou `?workspace=`. Os valores também: por exemplo, `?state=expired`.
+- Dados fictícios: os ids começam com `fixture-` em vez de `ficticio-`.
+- Especificação e roadmap acompanham o banco novo da API: a marca do Master é `is_master`, o papel de administrador da companhia é `company_admin` e as situações são `active` e `inactive`.
+
+### Perfis de usuário (30/12/2026)
+
+- `AGENTS.md` ganha a tabela com os três perfis e o que cada um pode: Super Admin Master, administrador da companhia e membro. A mesma tabela está no repositório da API.
+
+### PRs do Dependabot (29/12/2026)
+
+- O check "Título no padrão" aceita `chore(deps): <título>` e `chore(deps-dev): <título>`, o formato que o Dependabot usa.
+- A revisão automática passa a rodar também nos PRs do Dependabot. Ela não instala nem executa o pacote novo: lê a mudança, o `npm audit` e o resultado do CI.
+- Exige o secret `CLAUDE_CODE_OAUTH_TOKEN` cadastrado também na área "Dependabot" dos secrets do repositório.
+
+### Regras no código e CLAUDE.md (29/12/2026)
+
+- `CLAUDE.md` novo, com o jeito de trabalhar e as decisões do responsável. Ele importa o `AGENTS.md`.
+- Especificação 1.5.0, com a decisão D38: as regras ficam no código do backend, e o banco guarda só dados e estrutura. Substitui parte de D33, D34 e D35, sem mudar regra financeira.
+- Roadmap, plano de execução e roteiro do revisor ajustados.
+
 ## [Release 25/12/2026] (homolog -> main)
 
 ### Etapa 01 - Aceite da interface base (23/12/2026)
