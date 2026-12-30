@@ -181,7 +181,7 @@ for (const { width, expectedMenu } of widths) {
   test.describe(`${width}px`, () => {
     test.use({ viewport: { width, height: 800 } });
 
-    test(`menu ${expectedMenu}, cinco abas e sem rolagem lateral`, async ({ page }) => {
+    test(`menu ${expectedMenu === 'bottom' ? 'inferior' : 'lateral'}, cinco abas e sem rolagem lateral`, async ({ page }) => {
       for (const tab of tabs) {
         await page.goto(`${WORKSPACE}/${tab.route}`);
         await expect(screenTitle(page)).toHaveText(tab.name);

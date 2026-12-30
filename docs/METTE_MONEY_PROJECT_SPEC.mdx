@@ -293,7 +293,7 @@ Câmbio: manter moeda original; conversão registra valor origem/destino, cotaç
 
 ## 7. Modelo relacional lógico
 
-Todas as entidades financeiras incluem workspace_id, UUID id e version. As tabelas de companhia são propostas de D36, a confirmar no card `mette-money-api#79`; as migrations já aplicadas não mudam. Todas as tabelas do projeto incluem created_at, updated_at, deleted_at, created_by, updated_by e deleted_by (D35); a exceção são audit_logs e security_events, que só recebem inclusões e não têm updated_at nem deleted_at. As tabelas criadas nos cards `mette-money-api#2` a `#4` recebem essas colunas no card `mette-money-api#74`. Índice único considera só as linhas não apagadas, quando fizer sentido. FK composta por ambiente. Tabelas de identidade global são exceção. Valores abaixo são especificação lógica, não DDL pronto para produção.
+Todas as entidades financeiras incluem workspace_id, UUID id e version. As tabelas de companhia são propostas de D36, a confirmar no card `mette-money-api#79`; as migrations já aplicadas não mudam. Todas as tabelas do projeto incluem created_at, updated_at, deleted_at, created_by, updated_by e deleted_by (D35); a exceção são audit_logs e security_events, que só recebem inclusões e não têm updated_at nem deleted_at. As tabelas criadas nos cards `mette-money-api#2` a `#4` recebem essas colunas no card `mette-money-api#74`. Índice único considera só as linhas não apagadas, quando fizer sentido. FK composta por ambiente. Tabelas de identidade global são exceção. Valores abaixo são especificação lógica, não DDL pronto para produção. Termos em português nas listas são descrição: toda coluna nasce com nome em inglês, no card que cria a tabela.
 
 | Entidade | Campos específicos / relacionamentos |
 |---|---|

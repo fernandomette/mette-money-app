@@ -20,7 +20,7 @@ export const accounts: readonly FixtureAccount[] = [
   { id: 'fixture-bank-b', name: 'Banco B', kind: 'checking', balance: brl(310000n), includeInAvailable: true },
   { id: 'fixture-bank-c', name: 'Banco C', kind: 'savings', balance: brl(115000n), includeInAvailable: true },
   {
-    id: 'fixture-savings',
+    id: 'fixture-reserve',
     name: 'Reserva de emergência',
     kind: 'investment',
     balance: brl(1200000n),
